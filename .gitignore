@@ -15,3 +15,7 @@
 local.properties
 .kotlin
 /.idea
+
+# Claude Code: personal settings and worktrees stay local
+.claude/settings.local.json
+.claude/worktrees/

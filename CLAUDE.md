@@ -1,0 +1,146 @@
+# Shelf
+
+Android app with a product catalog and a shopping cart, backed by the public [FakeStore API](https://fakestoreapi.com).
+Kotlin, Jetpack Compose, Clean Architecture with MVVM, Hilt, Room, Retrofit + OkHttp, Navigation Compose, Coroutines and Flow.
+
+This is a portfolio project. Write code, docs, commit messages and PR descriptions for any reader of a public repository.
+
+**Language.** Code, KDoc, commit messages, PRs, this file and the Brain are in English. `README.md` and `AI-LOG.md` are in Spanish. The app ships in Spanish and English.
+
+## How Claude works here
+
+### MobiAI skills
+
+This project uses the [MobiAI](https://github.com/ArisGuimera/MobiAI-Core) skills (`.claude/settings.json` enables the plugin). Use them at these points:
+
+| When | Skill |
+|---|---|
+| Starting a new feature or changing behavior | `core:mobiai-mobile-brainstorming` |
+| Any task that spans several steps or files | `core:mobiai-mobile-planning` |
+| Before writing production code | `core:mobiai-mobile-tdd` |
+| Writing or running tests | `android:mobiai-android-testing`, `core:mobiai-write-tests` |
+| Build or Gradle problems | `android:mobiai-android-build` |
+| A bug, crash or failing test | `core:mobiai-mobile-debugging` |
+| Before saying something is done | `core:mobiai-mobile-verification` |
+| Before a push, a merge or opening a PR | `core:mobiai-create-pr` |
+| Reviewing a PR | `/review-pr` (project skill, see below) |
+
+### MobiAI Brain
+
+The Brain lives in `.mobiai/brain/` (format v0.3: one file per note). It needs the `mobiai` CLI 0.3.0 or newer.
+
+- Before you change architecture, persistence, networking, DI or the testing strategy, read it: `mobiai brain context`, or the `mobile_context` MCP tool if it is registered.
+- Treat `active` decisions as project rules. Treat `temporary` notes as provisional.
+- After a task, save what reading the code cannot tell: `mobiai brain save decision|knowledge|testing|bugfix`. One note per fact, verified, with no secrets.
+- This file holds the stable rules. The Brain holds dated decisions and what we learned about the API and libraries.
+
+### AI-LOG.md
+
+`AI-LOG.md` records how AI was used in this project. Propose an entry for it when:
+- an AI suggestion is accepted, changed or discarded for a reason worth explaining;
+- the AI gets something wrong and we fix it;
+- we make a design decision with AI support.
+
+Keep entries short and honest: what was asked, what came back, what we did with it and why.
+
+## Rules
+
+These apply to every task and are checked in every PR review.
+
+### 1. Everything has tests
+- Every use case, repository, mapper, DAO, data source and ViewModel has unit tests. Every screen has Compose UI tests.
+- Every screen has Roborazzi screenshot tests in light and dark mode, in Spanish and English, and on phone and tablet sizes. Record them again only when a visual change is intended, and say so in the PR.
+- Write the test first (`core:mobiai-mobile-tdd`). A bug fix starts with a test that fails.
+- Prefer hand-written fakes over mocks for our own interfaces. Use mocks only at third-party boundaries.
+- Test Flows with Turbine and coroutines with `kotlinx-coroutines-test` (`runTest`, injected test dispatchers).
+- If something cannot be tested, say why in the PR. Never skip it silently.
+
+### 2. Clean Architecture with MVVM
+- Dependencies point inward: `presentation → domain ← data`.
+- `domain` is pure Kotlin: no Android, Room, Retrofit or Hilt imports. It holds models, repository interfaces and use cases.
+- `data` implements the domain interfaces. DTOs and entities never leave `data`: map them to domain models at the boundary.
+- `presentation` has the ViewModels, UI state and composables. It only talks to the domain.
+- Each screen's ViewModel exposes one immutable `UiState` as a `StateFlow`. User actions reach it as function calls.
+
+### 3. Package structure
+
+```
+com.rosenlabs.shelf
+├── core/                     # shared infrastructure: database, network, design system, dispatchers, logging
+└── feature/
+    └── <feature>/            # catalog, cart, ...
+        ├── data/             # DTOs, entities, DAOs, API services, mappers, repository implementations
+        ├── domain/           # models, repository interfaces, use cases
+        ├── presentation/     # ViewModels, UiState, screens, components, test tags
+        └── di/               # Hilt modules for this feature
+```
+
+- A feature never imports another feature's `data` or `presentation`. When two features need the same thing, it goes to `core` or behind a domain interface.
+- Architecture tests (Konsist) enforce these rules. A new rule gets a new architecture test.
+
+### 4. Dependency injection with Hilt
+- Use constructor injection. Bind interfaces with `@Binds` in the feature's `di/` module.
+- Inject `CoroutineDispatcher`s through qualifiers. Never hard-code `Dispatchers.IO` in a class.
+- ViewModels use `@HiltViewModel` and are obtained with `hiltViewModel()`.
+
+### 5. Jetpack Compose only
+- No XML layouts or Views. Resources (strings, themes, icons) stay in `res/`.
+- Material 3. Every screen works on phones and tablets, in portrait and landscape. Use window size classes and adaptive layouts, not separate apps or hard-coded widths.
+- Navigation uses Navigation Compose with type-safe `@Serializable` routes. Screens receive navigation callbacks; they never get the `NavController`.
+- Every screen has a stateless composable (`XScreen(state, onAction)`) with previews, plus a thin route that connects it to the ViewModel.
+
+### 6. No business logic in the UI
+- Composables render state and forward user actions. They do not compute totals, validate stock, filter, sort or format money.
+- ViewModels turn user actions into use case calls and domain results into UI state.
+- Business rules (stock limits, totals, best sellers, price rules) live in the domain.
+
+### 7. SOLID, high cohesion and low coupling
+- One reason to change per class. Small interfaces. Depend on abstractions.
+- No god classes and no `utils` dumping grounds: name things by responsibility.
+
+### 8. Design patterns, used on purpose and documented
+- Use a pattern only when it solves a concrete problem here. Never add one just to list it.
+- Every pattern in use goes in `docs/design-patterns.md` with where it is, why it is there and a link to its page in the [Refactoring Guru catalog](https://refactoring.guru/es/design-patterns/catalog).
+- Add a KDoc line on the class that names the pattern and links to its page.
+- Repository and Mapper are not in that catalog (it covers the GoF patterns). Document them too and say where they come from.
+
+### 9. Git flow
+- `main` holds released versions only, each tagged `vX.Y.Z`. `develop` is the integration branch.
+- Work goes in `feature/<short-name>` branches created from `develop`, and goes back through a PR into `develop`. Use `release/X.Y.Z` to prepare a release into `main`, and `hotfix/<name>` for fixes from `main`.
+- Never commit directly to `main` or `develop`.
+- Before merging a PR, run `/review-pr` and fix every blocker and major finding.
+- Merge feature PRs with a merge commit (no squash), so each commit stays in the history.
+- Use [Conventional Commits](https://www.conventionalcommits.org) in English: `feat(cart): ...`, `fix(catalog): ...`, `test: ...`, `build: ...`, `ci: ...`, `docs: ...`, `refactor: ...`, `chore: ...`.
+- Each commit does one thing, compiles and passes the tests.
+
+### 10. Test tags on the UI
+- Every element a test needs to find or act on has a `Modifier.testTag`.
+- Tags are constants in one object per screen (for example `CatalogTestTags`), never inline strings. Format: `screen_element` in snake case, with the id for list items (`catalog_product_item_7`).
+- UI tests find nodes by tag, not by visible text, because the text changes with the language.
+
+### 11. Coroutines and Flow
+- Use `viewModelScope` in ViewModels, and expose state with `stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initial)`.
+- Collect in Compose with `collectAsStateWithLifecycle()`.
+- In production code: no `GlobalScope`, no `runBlocking` and no `Thread.sleep`.
+- Room returns `Flow` for data we observe and `suspend` functions for writes. Retrofit uses `suspend` functions.
+- Map exceptions to domain errors at the `data` boundary. Rethrow `CancellationException`: never swallow it.
+
+### 12. Room for local persistence
+- Room is the single source of truth for the cart, the catalog cache and any local data. The UI observes Room. The network only refreshes it.
+- Schema changes bump the database version, export the schema (`room.schemaLocation`) and come with a tested migration.
+
+## Commands
+
+```bash
+./gradlew assembleDebug        # build
+./gradlew testDebugUnitTest    # unit, Robolectric and Compose UI tests on the JVM
+./gradlew lint                 # Android lint
+```
+
+## Definition of done
+
+- Tests written first, and every test passes.
+- The build, lint and architecture tests are green.
+- New UI has test tags and content descriptions. It works in dark mode, in Spanish and English, and on phone and tablet, with screenshot tests for each.
+- New patterns are in `docs/design-patterns.md`. New decisions and knowledge are in the Brain.
+- The work is on a `feature/*` branch, in a PR to `develop` with a clear description.

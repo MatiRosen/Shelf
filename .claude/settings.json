@@ -1,0 +1,14 @@
+{
+  "extraKnownMarketplaces": {
+    "mobiai": {
+      "source": {
+        "source": "github",
+        "repo": "ArisGuimera/MobiAI-Core"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "core@mobiai": true,
+    "android@mobiai": true
+  }
+}
