@@ -1,0 +1,114 @@
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+HOOKS_DIR = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(HOOKS_DIR))
+import layer_guard  # noqa: E402
+
+MAIN = "app/src/main/kotlin/com/rosenlabs/shelf"
+
+
+def source(*imports: str) -> str:
+    lines = ["package com.rosenlabs.shelf.x", ""] + [f"import {name}" for name in imports] + ["", "class X"]
+    return "\n".join(lines)
+
+
+class DomainRulesTest(unittest.TestCase):
+    path = f"{MAIN}/feature/cart/domain/AddToCartUseCase.kt"
+
+    def test_allows_pure_kotlin_domain_and_javax_inject(self):
+        imports = (
+            "javax.inject.Inject",
+            "kotlinx.coroutines.flow.Flow",
+            "com.rosenlabs.shelf.feature.cart.domain.CartRepository",
+            "com.rosenlabs.shelf.feature.catalog.domain.Product",
+            "com.rosenlabs.shelf.core.domain.Money",
+        )
+        self.assertEqual([], layer_guard.violations(self.path, source(*imports)))
+
+    def test_rejects_framework_imports(self):
+        for imported in ("android.content.Context", "androidx.room.Entity", "retrofit2.http.GET",
+                         "kotlinx.serialization.Serializable", "dagger.Module"):
+            with self.subTest(imported=imported):
+                self.assertIn("pure Kotlin", layer_guard.violations(self.path, source(imported))[0])
+
+    def test_rejects_other_layers_and_framework_core(self):
+        self.assertIn("must not import data", layer_guard.violations(
+            self.path, source("com.rosenlabs.shelf.feature.cart.data.CartDao"))[0])
+        self.assertIn("core.domain", layer_guard.violations(
+            self.path, source("com.rosenlabs.shelf.core.database.ShelfDatabase"))[0])
+
+
+class PresentationRulesTest(unittest.TestCase):
+    path = f"{MAIN}/feature/catalog/presentation/CatalogViewModel.kt"
+
+    def test_allows_domain_and_androidx(self):
+        imports = ("androidx.lifecycle.ViewModel", "com.rosenlabs.shelf.feature.catalog.domain.GetProductsUseCase")
+        self.assertEqual([], layer_guard.violations(self.path, source(*imports)))
+
+    def test_rejects_data_and_di(self):
+        for imported in ("com.rosenlabs.shelf.feature.catalog.data.ProductDto",
+                         "com.rosenlabs.shelf.feature.catalog.di.CatalogModule"):
+            with self.subTest(imported=imported):
+                self.assertIn("go through the domain", layer_guard.violations(self.path, source(imported))[0])
+
+    def test_rejects_network_and_database_libraries(self):
+        self.assertIn("network or database", layer_guard.violations(self.path, source("androidx.room.Dao"))[0])
+
+
+class CrossFeatureAndCoreRulesTest(unittest.TestCase):
+    def test_rejects_another_features_internals(self):
+        path = f"{MAIN}/feature/cart/data/OfflineFirstCartRepository.kt"
+        found = layer_guard.violations(path, source("com.rosenlabs.shelf.feature.catalog.data.ProductDao"))
+        self.assertIn("another feature's data", found[0])
+
+    def test_rejects_data_importing_presentation(self):
+        path = f"{MAIN}/feature/cart/data/OfflineFirstCartRepository.kt"
+        found = layer_guard.violations(path, source("com.rosenlabs.shelf.feature.cart.presentation.CartUiState"))
+        self.assertIn("data must not import presentation", found[0])
+
+    def test_rejects_core_importing_a_feature(self):
+        path = f"{MAIN}/core/database/ShelfDatabase.kt"
+        found = layer_guard.violations(path, source("com.rosenlabs.shelf.feature.cart.data.CartItemEntity"))
+        self.assertIn("core must not depend on a feature", found[0])
+
+    def test_ignores_tests_and_files_outside_the_app_package(self):
+        imports = source("com.rosenlabs.shelf.feature.cart.data.CartDao", "android.content.Context")
+        self.assertEqual([], layer_guard.violations(
+            "app/src/test/kotlin/com/rosenlabs/shelf/feature/cart/domain/AddToCartUseCaseTest.kt", imports))
+        self.assertEqual([], layer_guard.violations("build.gradle.kts", imports))
+
+    def test_handles_windows_separators(self):
+        path = f"{MAIN}/feature/cart/domain/Cart.kt".replace("/", "\\")
+        self.assertEqual(1, len(layer_guard.violations(path, source("android.net.Uri"))))
+
+
+class MainTest(unittest.TestCase):
+    def run_hook(self, payload: dict) -> subprocess.CompletedProcess:
+        return subprocess.run(
+            [sys.executable, str(HOOKS_DIR / "layer_guard.py")],
+            input=json.dumps(payload), capture_output=True, text=True,
+        )
+
+    def test_flags_an_edited_file_with_exit_code_2(self):
+        root = Path(tempfile.mkdtemp(prefix="shelf-layer-test-"))
+        self.addCleanup(shutil.rmtree, root, True)
+        file = root / MAIN / "feature/cart/domain/Cart.kt"
+        file.parent.mkdir(parents=True)
+        file.write_text(source("android.net.Uri"), encoding="utf-8")
+        result = self.run_hook({"tool_name": "Write", "tool_input": {"file_path": str(file)}})
+        self.assertEqual(2, result.returncode)
+        self.assertIn("android.net.Uri", result.stderr)
+
+    def test_ignores_other_tools(self):
+        result = self.run_hook({"tool_name": "Bash", "tool_input": {"command": "ls"}})
+        self.assertEqual(0, result.returncode)
+
+
+if __name__ == "__main__":
+    unittest.main()

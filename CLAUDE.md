@@ -5,7 +5,7 @@ Kotlin, Jetpack Compose, Clean Architecture with MVVM, Hilt, Room, Retrofit + Ok
 
 This is a portfolio project. Write code, docs, commit messages and PR descriptions for any reader of a public repository.
 
-**Language.** Code, KDoc, commit messages, PRs, this file and the Brain are in English. `README.md` and `AI-LOG.md` are in Spanish. The app ships in Spanish and English.
+**Language.** Code, KDoc, commit messages, PRs, this file and the Brain are in English. `README.md`, `AI-LOG.md` and `CHANGELOG.md` are in Spanish. The app ships in Spanish and English.
 
 ## How Claude works here
 
@@ -15,7 +15,8 @@ This project uses the [MobiAI](https://github.com/ArisGuimera/MobiAI-Core) skill
 
 | When | Skill |
 |---|---|
-| Starting a new feature or changing behavior | `core:mobiai-mobile-brainstorming` |
+| Starting a new feature | `/new-feature` (it calls the brainstorming and planning skills) |
+| Changing behavior | `core:mobiai-mobile-brainstorming` |
 | Any task that spans several steps or files | `core:mobiai-mobile-planning` |
 | Before writing production code | `core:mobiai-mobile-tdd` |
 | Writing or running tests | `android:mobiai-android-testing`, `core:mobiai-write-tests` |
@@ -23,7 +24,29 @@ This project uses the [MobiAI](https://github.com/ArisGuimera/MobiAI-Core) skill
 | A bug, crash or failing test | `core:mobiai-mobile-debugging` |
 | Before saying something is done | `core:mobiai-mobile-verification` |
 | Before a push, a merge or opening a PR | `core:mobiai-create-pr` |
-| Reviewing a PR | `/review-pr` (project skill, see below) |
+| Reviewing a PR | `/review-pr` |
+
+### Project skills and hooks
+
+Skills in `.claude/skills/`:
+
+| Skill | What it does |
+|---|---|
+| `/new-feature <name>` | Creates `feature/<name>` from `develop`, reads the Brain, plans, and lays out the feature's packages test-first with the naming conventions |
+| `/review-pr [n]` | Reviews a PR against these rules, running the build, tests and lint |
+| `/release X.Y.Z` | Git flow release: release branch, version bump, Spanish CHANGELOG from the commits, PR into `main`, tag, merge back into `develop`. Also hotfixes |
+| `/ai-log` | Drafts `AI-LOG.md` entries from the session in the user's voice, and writes them after the user approves |
+| `/journey [name]` | Runs the end-to-end journeys in `journeys/` on a device or emulator and writes a report with screenshots |
+
+Hooks in `.claude/hooks/`, registered in `.claude/settings.json`. They need Python 3.9+; `run.sh` finds it.
+
+| Hook | When | What it does |
+|---|---|---|
+| `gitflow_guard.py` | Before every Bash call | Blocks commits on `main` or `develop`, pushes to them, and commit subjects that are not Conventional Commits or are longer than 72 characters |
+| `tests_before_pr.py` | Before `gh pr create` | Runs the hook tests and `./gradlew testDebugUnitTest`, and blocks the PR if anything fails |
+| `layer_guard.py` | After every Kotlin edit | Reports imports that break rules 2 and 3 |
+
+A blocked call explains why: fix the cause and try again. Never work around a hook. Hook changes come with tests: `python -m unittest discover -s .claude/hooks/tests`.
 
 ### MobiAI Brain
 
@@ -36,12 +59,12 @@ The Brain lives in `.mobiai/brain/` (format v0.3: one file per note). It needs t
 
 ### AI-LOG.md
 
-`AI-LOG.md` records how AI was used in this project. Propose an entry for it when:
+`AI-LOG.md` records how AI was used in this project. Run `/ai-log` when:
 - an AI suggestion is accepted, changed or discarded for a reason worth explaining;
 - the AI gets something wrong and we fix it;
 - we make a design decision with AI support.
 
-Keep entries short and honest: what was asked, what came back, what we did with it and why.
+Keep entries short and honest: what was asked, what came back, what we did with it and why. Always run it at the end of a feature.
 
 ## Rules
 
@@ -81,6 +104,7 @@ com.rosenlabs.shelf
 ### 4. Dependency injection with Hilt
 - Use constructor injection. Bind interfaces with `@Binds` in the feature's `di/` module.
 - Inject `CoroutineDispatcher`s through qualifiers. Never hard-code `Dispatchers.IO` in a class.
+- Domain classes may use `@Inject constructor` (`javax.inject`, the standard annotation, not Hilt). Everything else Hilt-specific stays in `di/`.
 - ViewModels use `@HiltViewModel` and are obtained with `hiltViewModel()`.
 
 ### 5. Jetpack Compose only
@@ -144,3 +168,4 @@ com.rosenlabs.shelf
 - New UI has test tags and content descriptions. It works in dark mode, in Spanish and English, and on phone and tablet, with screenshot tests for each.
 - New patterns are in `docs/design-patterns.md`. New decisions and knowledge are in the Brain.
 - The work is on a `feature/*` branch, in a PR to `develop` with a clear description.
+- `/review-pr` passed with no blocker or major findings, and `/ai-log` was run.
