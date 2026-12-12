@@ -14,10 +14,15 @@ BLOCK_EXIT_CODE = 2
 
 
 def read_input() -> dict:
-    """Reads the hook input from stdin. Returns an empty dict when there is none or it is not valid JSON."""
+    """Reads the hook input from stdin as UTF-8, whatever the console code page is (cp1252 on Windows).
+
+    Returns an empty dict when there is none or it is not valid JSON.
+    """
+    stream = getattr(sys.stdin, "buffer", None)
+    raw = stream.read() if stream is not None else sys.stdin.read().encode("utf-8")
     try:
-        data = json.load(sys.stdin)
-    except (json.JSONDecodeError, ValueError):
+        data = json.loads(raw.decode("utf-8", errors="replace"))
+    except ValueError:
         return {}
     return data if isinstance(data, dict) else {}
 
@@ -43,8 +48,13 @@ def bash_command(data: dict) -> str:
 
 
 def block(message: str) -> NoReturn:
-    """Stops the tool call (or flags the edit) and tells Claude why."""
-    print(message, file=sys.stderr)
+    """Stops the tool call (or flags the edit) and tells Claude why, in UTF-8."""
+    stream = getattr(sys.stderr, "buffer", None)
+    if stream is not None:
+        stream.write((message + "\n").encode("utf-8"))
+        stream.flush()
+    else:
+        print(message, file=sys.stderr)
     sys.exit(BLOCK_EXIT_CODE)
 
 
