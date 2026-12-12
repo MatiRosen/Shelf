@@ -2,6 +2,8 @@ plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.compose.compiler)
   alias(libs.plugins.kotlin.serialization)
+  alias(libs.plugins.ksp)
+  alias(libs.plugins.hilt)
 }
 
 android {
@@ -94,4 +96,10 @@ dependencies {
 
   // Navigation
   implementation(libs.androidx.navigation.compose)
+
+  // Dependency injection. Hilt 2.61 reads Kotlin metadata with kotlin-metadata-jvm 2.3, which cannot read
+  // Kotlin 2.5 classes; the newer version on the KSP classpath replaces it.
+  implementation(libs.hilt.android)
+  ksp(libs.hilt.compiler)
+  ksp(libs.kotlin.metadata.jvm)
 }
