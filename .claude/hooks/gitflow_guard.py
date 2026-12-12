@@ -23,6 +23,8 @@ CONVENTIONAL_SUBJECT = re.compile(
 GIT_SUBCOMMAND = re.compile(r"\bgit(?:\s+-C\s+(?P<dir>\"[^\"]+\"|'[^']+'|\S+))?(?:\s+-c\s+\S+)*\s+(?P<sub>commit|push)\b")
 HEREDOC_START = re.compile(r"<<-?\s*['\"]?(\w+)['\"]?")
 COMMAND_SEPARATORS = {"&&", "||", ";", "|", "&"}
+# A quoted string right after these runs as a command, so its content is checked instead of masked.
+SHELL_WRAPPER_BEFORE = re.compile(r"(?:\b(?:ba|z)?sh(?:\s+-\w+)*?\s+-\w*c\w*|\beval)\s+$")
 
 
 def subject_problem(subject: str) -> Optional[str]:
@@ -52,13 +54,76 @@ def first_line_after_heredoc(text: str) -> Optional[str]:
     return None
 
 
+def mask_literals(command: str) -> str:
+    """Blanks out quoted strings and heredoc bodies, keeping the length and the newlines.
+
+    A commit message or a PR body can mention `git push origin main`; only the commands themselves must be checked.
+    Strings run as commands (`bash -c "..."`, `eval "..."`) are masked recursively instead, so what they run is still
+    checked. Positions in the masked text match positions in the original, so parsing still reads the original.
+    """
+    chars = list(command)
+    length = len(command)
+
+    def blank(start: int, end: int) -> None:
+        for k in range(start, min(end, length)):
+            if chars[k] != "\n":
+                chars[k] = " "
+
+    i = 0
+    while i < length:
+        char = command[i]
+        if char == "\\":
+            i += 2
+            continue
+        if char in ("'", '"'):
+            j = i + 1
+            while j < length and command[j] != char:
+                j += 2 if char == '"' and command[j] == "\\" else 1
+            if SHELL_WRAPPER_BEFORE.search(command, 0, i):
+                chars[i + 1:min(j, length)] = mask_literals(command[i + 1:min(j, length)])
+            else:
+                blank(i + 1, j)
+            i = j + 1
+            continue
+        if command.startswith("<<<", i):  # a here-string, not a heredoc: the quoted word after it is masked above
+            i += 3
+            continue
+        heredoc = HEREDOC_START.match(command, i)
+        if heredoc:
+            body_start = command.find("\n", heredoc.end())
+            if body_start == -1:
+                i = heredoc.end()
+                continue
+            end = length
+            position = body_start + 1
+            while position < length:
+                line_end = command.find("\n", position)
+                line_end = length if line_end == -1 else line_end
+                if command[position:line_end].strip() == heredoc.group(1):
+                    end = position
+                    break
+                position = line_end + 1
+            blank(body_start + 1, end)
+            i = end
+            continue
+        i += 1
+    return "".join(chars)
+
+
 def tokens_of(segment: str) -> List[str]:
-    lexer = shlex.shlex(segment, posix=True, punctuation_chars=True)
-    lexer.whitespace_split = True
-    try:
-        return list(lexer)
-    except ValueError:  # unbalanced quotes: give up on parsing
-        return []
+    """Shell tokens of segment. A command nested in `bash -c "..."` ends with the wrapper's closing quote, which
+    leaves the quotes unbalanced: then the text up to that last quote is parsed instead."""
+    last_quote = max(segment.rfind('"'), segment.rfind("'"))
+    for candidate in (segment, segment[:last_quote] if last_quote >= 0 else None):
+        if candidate is None:
+            break
+        lexer = shlex.shlex(candidate, posix=True, punctuation_chars=True)
+        lexer.whitespace_split = True
+        try:
+            return list(lexer)
+        except ValueError:
+            continue
+    return []
 
 
 def commit_subject(command: str, commit_start: int) -> Optional[str]:
@@ -112,8 +177,9 @@ def push_targets(command: str, push_start: int) -> List[str]:
 
 def check(command: str, repo_dir: str) -> Optional[str]:
     """Returns the reason to block the command, or None to let it run."""
-    for match in GIT_SUBCOMMAND.finditer(command):
-        target_dir = hook_io.native_path((match.group("dir") or "").strip("\"'")) or repo_dir
+    for match in GIT_SUBCOMMAND.finditer(mask_literals(command)):
+        quoted_dir = command[match.start("dir"):match.end("dir")] if match.group("dir") else ""
+        target_dir = hook_io.native_path(quoted_dir.strip("\"'")) or repo_dir
         if match.group("sub") == "commit":
             problem = check_commit(command, match.start("sub"), target_dir)
         else:

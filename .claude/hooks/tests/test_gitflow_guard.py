@@ -123,6 +123,35 @@ class CheckTest(unittest.TestCase):
     def test_ignores_other_commands(self):
         self.assertIsNone(gitflow_guard.check("./gradlew testDebugUnitTest", make_repo("main")))
 
+    def test_ignores_git_commands_quoted_inside_messages(self):
+        repo = make_repo("feature/x")
+        for command in (
+            "git commit -F - <<'EOF'\ndocs: explain releases\n\nNever run git push origin main by hand.\nEOF",
+            'git commit -m "docs: explain releases" -m "Never run git push origin main by hand."',
+            'gh pr create --base develop --body "Do not git commit on develop or git push origin main."',
+        ):
+            with self.subTest(command=command):
+                self.assertIsNone(gitflow_guard.check(command, repo))
+
+    def test_checks_commands_nested_in_shell_wrappers(self):
+        for command in (
+            'bash -c "git push origin main"',
+            "sh -c 'cd app && git push origin develop'",
+            'eval "git push origin main"',
+        ):
+            with self.subTest(command=command):
+                self.assertIn("Do not push to", gitflow_guard.check(command, make_repo("feature/x")))
+        self.assertIn("Do not commit on `main`", gitflow_guard.check("bash -lc 'git commit --amend --no-edit'", make_repo("main")))
+
+    def test_a_here_string_does_not_hide_the_commands_after_it(self):
+        command = 'grep -c x <<< "hello world"\ngit push origin main'
+        self.assertIn("Do not push to `main`", gitflow_guard.check(command, make_repo("feature/x")))
+
+    def test_still_checks_real_commands_after_a_heredoc(self):
+        command = "cat > notes.txt <<'EOF'\ngit push origin main\nEOF\ngit push origin develop"
+        self.assertIn("Do not push to `develop`", gitflow_guard.check(command, make_repo("feature/x")))
+
+
 
 if __name__ == "__main__":
     unittest.main()
