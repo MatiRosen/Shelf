@@ -1,3 +1,6 @@
+import os
+import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -8,9 +11,24 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import gitflow_guard  # noqa: E402
 
 
+WORK_DIR = tempfile.mkdtemp(prefix="shelf-hook-test-")
+
+
+def tearDownModule():
+    # git writes its objects read-only, which stops a plain rmtree on Windows.
+    def make_writable_and_retry(function, path, _):
+        os.chmod(path, stat.S_IWRITE)
+        function(path)
+
+    if sys.version_info >= (3, 12):
+        shutil.rmtree(WORK_DIR, onexc=make_writable_and_retry)
+    else:
+        shutil.rmtree(WORK_DIR, onerror=make_writable_and_retry)
+
+
 def make_repo(branch: str) -> str:
-    """Creates a git repository with one commit, checked out on branch."""
-    repo = tempfile.mkdtemp(prefix="shelf-hook-test-")
+    """Creates a git repository with one commit, checked out on branch. Removed when the module finishes."""
+    repo = tempfile.mkdtemp(dir=WORK_DIR)
     run = lambda *args: subprocess.run(["git", "-C", repo, *args], check=True, capture_output=True)  # noqa: E731
     run("init", "-q", "-b", "main")
     run("-c", "user.email=test@example.com", "-c", "user.name=Test", "commit", "-q", "--allow-empty", "-m", "chore: init")
@@ -150,7 +168,6 @@ class CheckTest(unittest.TestCase):
     def test_still_checks_real_commands_after_a_heredoc(self):
         command = "cat > notes.txt <<'EOF'\ngit push origin main\nEOF\ngit push origin develop"
         self.assertIn("Do not push to `develop`", gitflow_guard.check(command, make_repo("feature/x")))
-
 
 
 if __name__ == "__main__":

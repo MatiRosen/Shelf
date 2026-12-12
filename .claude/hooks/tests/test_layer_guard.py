@@ -1,4 +1,5 @@
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -96,6 +97,7 @@ class MainTest(unittest.TestCase):
 
     def test_flags_an_edited_file_with_exit_code_2(self):
         root = Path(tempfile.mkdtemp(prefix="shelf-layer-test-"))
+        self.addCleanup(shutil.rmtree, root, True)
         file = root / MAIN / "feature/cart/domain/Cart.kt"
         file.parent.mkdir(parents=True)
         file.write_text(source("android.net.Uri"), encoding="utf-8")
