@@ -33,6 +33,12 @@ android {
     buildConfig = false
     shaders = false
   }
+  testOptions {
+    unitTests {
+      // Robolectric needs the merged resources and manifest.
+      isIncludeAndroidResources = true
+    }
+  }
 
   packaging {
     resources {
@@ -42,7 +48,8 @@ android {
 }
 
 kotlin {
-  jvmToolchain(17)
+  // Robolectric 4.18 runs Android SDK 37 only on Java 21. The bytecode stays Java 17 (compileOptions).
+  jvmToolchain(21)
 }
 
 dependencies {
@@ -73,6 +80,11 @@ dependencies {
   testImplementation(libs.junit)
   testImplementation(libs.kotlinx.coroutines.test)
   testImplementation(libs.konsist)
+  testImplementation(composeBom)
+  testImplementation(libs.androidx.compose.ui.test.junit4)
+  testImplementation(libs.androidx.test.core)
+  testImplementation(libs.androidx.test.ext.junit)
+  testImplementation(libs.robolectric)
 
   // Instrumented tests: jUnit rules and runners
   androidTestImplementation(libs.androidx.test.core)

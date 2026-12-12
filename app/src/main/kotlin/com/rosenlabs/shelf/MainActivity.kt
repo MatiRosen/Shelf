@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import com.rosenlabs.shelf.core.designsystem.theme.ShelfTheme
 
 class MainActivity : ComponentActivity() {
@@ -17,7 +18,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             ShelfTheme {
-                Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {}
+                Surface(
+                    modifier = Modifier.fillMaxSize().testTag(ShelfAppTestTags.ROOT),
+                    color = MaterialTheme.colorScheme.background,
+                ) {}
             }
         }
     }
