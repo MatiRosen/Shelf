@@ -4,6 +4,7 @@ plugins {
   alias(libs.plugins.kotlin.serialization)
   alias(libs.plugins.ksp)
   alias(libs.plugins.hilt)
+  alias(libs.plugins.detekt)
 }
 
 android {
@@ -54,6 +55,11 @@ kotlin {
   jvmToolchain(21)
 }
 
+detekt {
+  buildUponDefaultConfig = true
+  config.setFrom(rootProject.file("config/detekt/detekt.yml"))
+}
+
 dependencies {
   val composeBom = platform(libs.androidx.compose.bom)
   implementation(composeBom)
@@ -102,4 +108,7 @@ dependencies {
   implementation(libs.hilt.android)
   ksp(libs.hilt.compiler)
   ksp(libs.kotlin.metadata.jvm)
+
+  // Compose rules 0.5+ need detekt 2 (alpha); 0.4.28 is the last release for detekt 1.23.
+  detektPlugins(libs.compose.rules.detekt)
 }
