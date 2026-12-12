@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.rosenlabs.shelf.ui.theme
+package com.rosenlabs.shelf.core.designsystem.theme
 
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
