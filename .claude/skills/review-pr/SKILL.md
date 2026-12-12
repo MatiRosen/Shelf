@@ -27,7 +27,7 @@ Read every changed file in full, not only the diff hunks. A rule can break outsi
 **Run the build and tests:**
 
 ```bash
-./gradlew assembleDebug testDebugUnitTest lint
+./gradlew assembleDebug testDebugUnitTest lint detekt koverVerifyDebug
 ```
 
 Report the real result. Never claim tests pass without running them in this session.

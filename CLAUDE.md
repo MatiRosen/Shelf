@@ -157,14 +157,16 @@ com.rosenlabs.shelf
 
 ```bash
 ./gradlew assembleDebug        # build
-./gradlew testDebugUnitTest    # unit, Robolectric and Compose UI tests on the JVM
+./gradlew testDebugUnitTest    # unit, Robolectric, Compose UI and architecture tests on the JVM
 ./gradlew lint                 # Android lint
+./gradlew detekt               # Kotlin and Compose static analysis (config/detekt/detekt.yml)
+./gradlew koverVerifyDebug     # at least 80% line coverage; koverHtmlReportDebug writes the report
 ```
 
 ## Definition of done
 
 - Tests written first, and every test passes.
-- The build, lint and architecture tests are green.
+- The build, lint, detekt, the architecture tests and the coverage check are green.
 - New UI has test tags and content descriptions. It works in dark mode, in Spanish and English, and on phone and tablet, with screenshot tests for each.
 - New patterns are in `docs/design-patterns.md`. New decisions and knowledge are in the Brain.
 - The work is on a `feature/*` branch, in a PR to `develop` with a clear description.
