@@ -20,6 +20,7 @@ detekt = "1.23.8"
 composeRulesDetekt = "0.4.28"
 kover = "0.9.11"
 room = "2.8.5"
+turbine = "1.2.1"
 kotlinxSerialization = "1.13.0"
 retrofit = "3.0.0"
 okhttp = "5.5.1"
@@ -59,6 +60,7 @@ okhttp-logging-interceptor = { module = "com.squareup.okhttp3:logging-intercepto
 androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 androidx-room-ktx = { module = "androidx.room:room-ktx", version.ref = "room" }
 androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
+turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "androidGradlePlugin" }

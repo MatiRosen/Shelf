@@ -115,6 +115,7 @@ dependencies {
   // Local tests: jUnit, coroutines, Android runner
   testImplementation(libs.junit)
   testImplementation(libs.kotlinx.coroutines.test)
+  testImplementation(libs.turbine)
   testImplementation(libs.konsist)
   testImplementation(composeBom)
   testImplementation(libs.androidx.compose.ui.test.junit4)
