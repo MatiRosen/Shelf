@@ -24,7 +24,11 @@ CONVENTIONAL_SUBJECT = re.compile(
 )
 GIT_SUBCOMMAND = re.compile(r"\bgit(?:\s+-C\s+(?P<dir>\"[^\"]+\"|'[^']+'|\S+))?(?:\s+-c\s+\S+)*\s+(?P<sub>commit|push)\b")
 HEREDOC_START = re.compile(r"<<-?\s*['\"]?(\w+)['\"]?")
-COMMAND_SEPARATORS = {"&&", "||", ";", "|", "&"}
+# An unquoted run of these characters is a shell operator: a redirection (`>`, `2>&1`, `<<'EOF'`) when it has `<` or
+# `>`, otherwise the end of a command (`&&`, `;`, `|`, `)`, a newline).
+SHELL_OPERATOR_CHARS = "();<>|&\n"
+# Options of `git push` whose value is the next word, so that word is neither the remote nor a refspec.
+PUSH_OPTIONS_WITH_VALUE = {"-o", "--push-option", "--repo", "--receive-pack", "--exec"}
 # A quoted string right after these runs as a command, so its content is checked instead of masked.
 SHELL_WRAPPER_BEFORE = re.compile(r"(?:\b(?:ba|z)?sh(?:\s+-\w+)*?\s+-\w*c\w*|\beval)\s+$")
 
@@ -112,19 +116,36 @@ def mask_literals(command: str) -> str:
     return "".join(chars)
 
 
-def tokens_of(segment: str) -> List[str]:
-    """Shell tokens of segment. A command nested in `bash -c "..."` ends with the wrapper's closing quote, which
-    leaves the quotes unbalanced: then the text up to that last quote is parsed instead."""
-    last_quote = max(segment.rfind('"'), segment.rfind("'"))
-    for candidate in (segment, segment[:last_quote] if last_quote >= 0 else None):
-        if candidate is None:
-            break
-        lexer = shlex.shlex(candidate, posix=True, punctuation_chars=True)
+def command_words(text: str) -> List[str]:
+    """The words of the shell command at the start of text, up to where that command ends: `&&`, `;`, `|`, a newline,
+    or the `)` that closes a subshell around it. Redirections (`2>&1`, `> push.log`) are left out.
+
+    A command nested in `bash -c "..."` ends with the wrapper's closing quote, which leaves the quotes unbalanced: then
+    the text up to that last quote is read instead.
+    """
+    text = text.replace("\\\n", "")  # line continuations
+    last_quote = max(text.rfind('"'), text.rfind("'"))
+    for candidate in (text, text[:last_quote]) if last_quote >= 0 else (text,):
+        lexer = shlex.shlex(candidate, posix=True, punctuation_chars=SHELL_OPERATOR_CHARS)
         lexer.whitespace_split = True
+        lexer.whitespace = " \t\r"  # a newline ends the command, so it is read as an operator
+        words: List[str] = []
+        redirect_target = False
         try:
-            return list(lexer)
+            for token in lexer:  # one at a time: the rest of the text, past the end of the command, is never read
+                if token and not token.strip(SHELL_OPERATOR_CHARS):
+                    if "<" not in token and ">" not in token:
+                        return words
+                    if words and words[-1].isdigit():
+                        words.pop()  # the 2 of 2>&1
+                    redirect_target = True
+                elif redirect_target:
+                    redirect_target = False
+                else:
+                    words.append(token)
         except ValueError:
             continue
+        return words
     return []
 
 
@@ -135,10 +156,8 @@ def commit_subject(command: str, commit_start: int) -> Optional[str]:
     message comes from an editor or a file, so it cannot be checked here.
     """
     segment = command[commit_start:]
-    tokens = tokens_of(segment)
+    tokens = command_words(segment)
     for index, token in enumerate(tokens):
-        if token in COMMAND_SEPARATORS:
-            break
         message = None
         if token in ("-m", "--message") and index + 1 < len(tokens):
             message = tokens[index + 1]
@@ -161,12 +180,7 @@ def commit_subject(command: str, commit_start: int) -> Optional[str]:
 
 def push_arguments(command: str, push_start: int) -> List[str]:
     """The arguments of the `git push` that starts at push_start, up to the end of that command."""
-    arguments = []
-    for token in tokens_of(command[push_start:])[1:]:  # skip "push"
-        if token in COMMAND_SEPARATORS:
-            break
-        arguments.append(token)
-    return arguments
+    return command_words(command[push_start:])[1:]  # skip "push"
 
 
 def push_targets(command: str, push_start: int) -> List[str]:
@@ -174,7 +188,12 @@ def push_targets(command: str, push_start: int) -> List[str]:
 
     `HEAD` and `@` come back as they are: they name the current branch, which the caller resolves.
     """
-    positional = [argument for argument in push_arguments(command, push_start) if not argument.startswith("-")]
+    arguments = push_arguments(command, push_start)
+    positional = [
+        argument
+        for index, argument in enumerate(arguments)
+        if not argument.startswith("-") and (index == 0 or arguments[index - 1] not in PUSH_OPTIONS_WITH_VALUE)
+    ]
     refspecs = positional[1:]  # the first positional argument is the remote
     targets = []
     for refspec in refspecs:

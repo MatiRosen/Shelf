@@ -103,6 +103,17 @@ class PushTargetsTest(unittest.TestCase):
     def test_no_refspec(self):
         self.assertEqual([], self.targets("git push"))
 
+    def test_leaves_out_redirections(self):
+        self.assertEqual(["feature/x"], self.targets("git push origin feature/x 2>&1 > push.log"))
+        self.assertEqual([], self.targets("git push 2>&1 | tail -3"))
+
+    def test_leaves_out_the_values_of_push_options(self):
+        self.assertEqual(["feature/x"], self.targets("git push -o ci.skip --repo origin origin feature/x"))
+
+    def test_stops_at_the_end_of_the_line_but_not_at_a_line_continuation(self):
+        self.assertEqual([], self.targets("git push origin\ngit log develop"))
+        self.assertEqual(["develop"], self.targets("git push \\\n  origin \\\n  develop"))
+
 
 class CheckTest(unittest.TestCase):
     def test_blocks_commits_on_protected_branches(self):
@@ -153,6 +164,20 @@ class CheckTest(unittest.TestCase):
         for command in ("git push --tags", "git push origin --tags", "git push origin v1.0.0"):
             with self.subTest(command=command):
                 self.assertIsNone(gitflow_guard.check(command, repo))
+
+    def test_redirections_and_option_values_are_not_refspecs(self):
+        repo = make_repo("develop")
+        for command in (
+            "git push 2>&1 | tail -3",
+            "git push -u origin > push.log",
+            "git push -o ci.skip origin",
+            "git push \\\n  origin",
+        ):
+            with self.subTest(command=command):
+                self.assertIn("Do not push to `develop`", gitflow_guard.check(command, repo))
+
+    def test_a_push_ends_at_the_end_of_its_line(self):
+        self.assertIsNone(gitflow_guard.check("git push origin feature/x\necho develop", make_repo("feature/x")))
 
     def test_ignores_other_commands(self):
         self.assertIsNone(gitflow_guard.check("./gradlew testDebugUnitTest", make_repo("main")))
