@@ -89,7 +89,7 @@ These apply to every task and are checked in every PR review.
 ### 3. Package structure
 
 ```
-com.rosenlabs.shelf
+com.rosenlabs.shelf           # app shell: Application, MainActivity, the navigation graph
 ├── core/                     # shared infrastructure: database, network, design system, dispatchers, logging
 └── feature/
     └── <feature>/            # catalog, cart, ...
@@ -99,6 +99,7 @@ com.rosenlabs.shelf
         └── di/               # Hilt modules for this feature
 ```
 
+- Only the app shell lives in the root package. It wires the features together, so it may import any of them.
 - A feature never imports another feature's `data` or `presentation`. When two features need the same thing, it goes to `core` or behind a domain interface.
 - Architecture tests (Konsist) enforce these rules. A new rule gets a new architecture test.
 

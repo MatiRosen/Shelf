@@ -52,7 +52,8 @@ For each item, answer pass, fail (with file:line) or not applicable.
 - A bug fix includes a test that fails without the fix.
 
 **2-3. Architecture and packages**
-- Every file is in `feature/<feature>/{data,domain,presentation,di}` or in `core/`.
+- Every file is in `feature/<feature>/{data,domain,presentation,di}`, in `core/`, or in the root package if it is
+  part of the app shell (Application, MainActivity, the navigation graph).
 - `domain` has no Android, Room, Retrofit, Hilt or OkHttp imports.
 - DTOs and entities do not leak out of `data`, and `presentation` does not import `data`, `core.database` or
   `core.network`.
