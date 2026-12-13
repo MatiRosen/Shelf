@@ -23,6 +23,9 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # Two labels on the same pull request record one after the other, so the second push is not rejected.
+    concurrency:
+      group: record-screenshots-${{ github.event.pull_request.number }}
     permissions:
       contents: write
       pull-requests: write
@@ -31,6 +34,8 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.ref }}
+          # The write token stays out of .git/config while the pull request's build scripts and tests run.
+          persist-credentials: false
 
       - name: Set up the Android build
         uses: ./.github/actions/setup-android-build
@@ -38,7 +43,11 @@ jobs:
       - name: Record
         run: ./gradlew recordRoborazziDebug
 
+      # Only this step gets the write token, to push the images to the pull request's branch.
       - name: Commit the reference images
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -47,7 +56,7 @@ jobs:
             echo "The reference images did not change."
           else
             git commit -m "test(screenshots): record the reference images on Linux"
-            git push
+            git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/${HEAD_REF}"
           fi
 
       - name: Remove the label
