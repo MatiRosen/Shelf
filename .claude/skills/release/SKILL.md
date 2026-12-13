@@ -15,7 +15,7 @@ Never merge a PR or push a tag without the user's explicit go-ahead. Merges to `
 git status --porcelain            # must be empty
 git checkout develop && git pull --ff-only
 git describe --tags --abbrev=0    # last release tag; none yet means this is the first release
-gh run list --branch develop --limit 1   # once CI exists, the last run must be green
+gh run list --branch develop --workflow ci.yml --limit 1   # the last run must be green
 ```
 
 Run `mobiai brain context --section decisions`. The release scope note lists what this version must contain. Compare
@@ -40,7 +40,8 @@ it from `git log <last-tag>..HEAD --no-merges --format='%s'`:
 - leave out every commit with the `claude` scope, whatever its type: it changes the agent tooling (hooks and
   skills), which someone using the app never sees. A `fix(claude)` is not a fix in the app.
 
-Write each line as what the user gets ("Filtro por categoría en el catálogo"), not as the commit subject. Add the date.
+Write each line as what the user gets ("Filtro por categoría en el catálogo"), not as the commit subject. The section heading is
+`## [X.Y.Z] - YYYY-MM-DD`: `release.yml` copies that section into the GitHub Release.
 
 Commit as `chore(release): prepare X.Y.Z`.
 
@@ -62,8 +63,14 @@ Commit as `chore(release): prepare X.Y.Z`.
 ```bash
 git checkout main && git pull --ff-only
 git tag -a vX.Y.Z -m "Shelf X.Y.Z"
-git push origin vX.Y.Z            # once CI exists, the tag builds the signed APK and creates the GitHub Release
+git push origin vX.Y.Z            # release.yml builds the signed APK and creates the GitHub Release
+gh run list --workflow release.yml --limit 1   # the tag's run; it can take a few seconds to appear
+gh run watch <id>
 ```
+
+`release.yml` needs the four signing secrets (CLAUDE.md, CI) and stops if `versionName` is not the tag without the
+`v`. If it fails, read `gh run view <id> --log-failed`. When the secrets were missing, set them and run it again with
+`gh run rerun <id>`. When the code is wrong, ask the user how to go on before touching the tag.
 
 Then merge the release back into `develop` with a PR from `release/X.Y.Z` into `develop`, so the version bump and the
 changelog are not lost. After both PRs are merged, delete the branch: `git push origin --delete release/X.Y.Z`.

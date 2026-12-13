@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [develop, main]
+
+# A new push to a PR cancels the run still going for that PR. Each push to develop or main gets its own group, so
+# those runs always finish.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+# An explicit bash adds -o pipefail, so a failing command in a pipe fails the step.
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: Checks, tests and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # The hook tests create throwaway git repositories and commit to them, so git needs an identity.
+      - name: Hook tests
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python -m unittest discover -s .claude/hooks/tests
+
+      - name: Set up the Android build
+        uses: ./.github/actions/setup-android-build
+        with:
+          # Only develop and main save the Gradle cache. A PR restores the cache of its base branch.
+          cache-read-only: ${{ github.ref != 'refs/heads/develop' && github.ref != 'refs/heads/main' }}
+
+      # --continue runs every check even after one fails, so the reports show every problem at once.
+      # koverVerifyDebug writes no readable report: koverHtmlReportDebug does.
+      - name: Static analysis, unit tests, coverage and debug build
+        run: ./gradlew detekt lint testDebugUnitTest koverVerifyDebug koverHtmlReportDebug assembleDebug --continue
+
+      # build/reports/ at the root holds the configuration cache and Gradle problems reports.
+      - name: Upload the reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports
+          path: |
+            app/build/reports/
+            app/build/test-results/
+            build/reports/
+          if-no-files-found: ignore
+          retention-days: 14
