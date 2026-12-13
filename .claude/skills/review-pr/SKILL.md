@@ -108,6 +108,9 @@ For each item, answer pass, fail (with file:line) or not applicable.
 
 ## 4. Report
 
+Write the report in Spanish, the language the project is discussed in. A review posted to GitHub is in
+English, like the rest of the PR.
+
 Write the report in this order:
 
 1. **Verdict:** approve, approve with comments, or changes requested. Give one sentence why.
