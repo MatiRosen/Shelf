@@ -24,12 +24,14 @@ import com.rosenlabs.shelf.feature.catalog.domain.RefreshCatalogUseCase
 import com.rosenlabs.shelf.feature.exchangerate.domain.ExchangeRate
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
@@ -37,6 +39,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.withIndex
 import kotlinx.coroutines.launch
 import java.util.Locale
 import javax.inject.Inject
@@ -59,26 +62,36 @@ class CatalogViewModel @Inject constructor(
     private val refreshState = MutableStateFlow(RefreshState())
     private val locale = MutableStateFlow(Locale.getDefault())
 
-    private val query: Flow<CatalogQuery> = combine(
+    /** What the user picked, as the search field and the chips show it, without waiting. */
+    private val picks: Flow<CatalogQuery> = combine(
         savedStateHandle.getStateFlow(KEY_SEARCH, ""),
         savedStateHandle.getStateFlow<String?>(KEY_CATEGORY, null),
         savedStateHandle.getStateFlow(KEY_SORT, ProductSort.TITLE_ASCENDING),
-    ) { search, category, sort -> CatalogQuery(search, category, sort) }
+        ::CatalogQuery,
+    )
+
+    /** What the products are read for: the picks, with the search applied after a pause in the typing. */
+    private val query: Flow<CatalogQuery> = combine(
+        savedStateHandle.getStateFlow(KEY_SEARCH, "").afterTypingPause(),
+        savedStateHandle.getStateFlow<String?>(KEY_CATEGORY, null),
+        savedStateHandle.getStateFlow(KEY_SORT, ProductSort.TITLE_ASCENDING),
+        ::CatalogQuery,
+    )
 
     /** The catalog for the query, renewed whenever the products or the rate change. */
     @OptIn(ExperimentalCoroutinesApi::class)
     private val snapshot: StateFlow<CatalogSnapshot?> = query.flatMapLatest { observeCatalogSnapshots(it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 
-    /** The query is combined on its own too, so the search field shows what was typed without waiting for Room. */
+    /** The picks are combined on their own, so the search field shows what was typed without waiting. */
     val uiState: StateFlow<CatalogUiState> = combine(
-        query,
+        picks,
         snapshot.filterNotNull(),
         refreshState,
         locale,
         minuteTicker.ticks(),
-    ) { query, snapshot, refresh, locale, now ->
-        uiState(query, snapshot, refresh, locale, now)
+    ) { picks, snapshot, refresh, locale, now ->
+        uiState(picks, snapshot, refresh, locale, now)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), initialState())
 
     /**
@@ -142,7 +155,7 @@ class CatalogViewModel @Inject constructor(
     )
 
     private fun uiState(
-        query: CatalogQuery,
+        picks: CatalogQuery,
         snapshot: CatalogSnapshot,
         refresh: RefreshState,
         locale: Locale,
@@ -150,11 +163,11 @@ class CatalogViewModel @Inject constructor(
     ): CatalogUiState {
         val body = body(snapshot.overview, refresh)
         return CatalogUiState(
-            search = query.search,
-            selectedCategory = query.category,
-            sort = query.sort,
+            search = picks.search,
+            selectedCategory = picks.category,
+            sort = picks.sort,
             categories = snapshot.overview.categories.map { slug ->
-                CategoryChip(slug, categoryLabel(slug), isSelected = slug == query.category)
+                CategoryChip(slug, categoryLabel(slug), isSelected = slug == picks.category)
             },
             body = body,
             rateLine = rateLine(snapshot.rate, refresh, locale, now),
@@ -194,6 +207,17 @@ class CatalogViewModel @Inject constructor(
         imageUrl = product.imageUrl,
     )
 
+    /**
+     * Emits a search [SEARCH_DEBOUNCE_MILLIS] after the last keystroke, so typing a word reads the catalog once, not
+     * once per letter. The first text (restored after process death) and an empty one (the field cleared) apply at
+     * once.
+     */
+    @OptIn(FlowPreview::class)
+    private fun Flow<String>.afterTypingPause(): Flow<String> = withIndex()
+        .debounce { (index, text) -> if (index == 0 || text.isEmpty()) 0L else SEARCH_DEBOUNCE_MILLIS }
+        .map { it.value }
+        .distinctUntilChanged()
+
     /** The last refresh: whether one is running, how the last one went, and the error the screen has not shown. */
     private data class RefreshState(
         val isRefreshing: Boolean = false,
@@ -207,6 +231,7 @@ class CatalogViewModel @Inject constructor(
         const val KEY_SORT = "sort"
         const val STOP_TIMEOUT_MILLIS = 5_000L
         const val PAGE_SIZE = 30
+        const val SEARCH_DEBOUNCE_MILLIS = 300L
 
         /**
          * Pages of 30, with placeholders so the list knows its length and keeps every position. Scrolling more than

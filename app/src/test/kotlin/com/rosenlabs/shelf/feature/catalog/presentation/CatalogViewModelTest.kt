@@ -22,6 +22,8 @@ import com.rosenlabs.shelf.feature.exchangerate.domain.ObserveExchangeRateUseCas
 import com.rosenlabs.shelf.feature.exchangerate.domain.RefreshExchangeRateUseCase
 import com.rosenlabs.shelf.feature.exchangerate.domain.dollarQuote
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -258,6 +260,8 @@ class CatalogViewModelTest {
             viewModel.onAction(CatalogAction.CategorySelected("men's clothing"))
             viewModel.onAction(CatalogAction.SortSelected(ProductSort.PRICE_ASCENDING))
             viewModel.onAction(CatalogAction.SearchChanged("a"))
+            advanceTimeBy(300)
+            runCurrent()
 
             val state = expectMostRecentItem()
             assertEquals("a", state.search)
@@ -268,6 +272,60 @@ class CatalogViewModelTest {
         assertEquals("a", savedState.get<String>("search"))
         assertEquals("men's clothing", savedState.get<String>("category"))
         assertEquals(ProductSort.PRICE_ASCENDING, savedState.get<ProductSort>("sort"))
+    }
+
+    @Test
+    fun `the search waits 300 ms after the last keystroke`() = runTest {
+        products.products.value = listOf(backpack, drive)
+        val viewModel = viewModel()
+
+        viewModel.uiState.test {
+            viewModel.onAction(CatalogAction.SearchChanged("zzz"))
+            advanceTimeBy(299)
+            val typing = expectMostRecentItem()
+            assertEquals("zzz", typing.search)
+            assertEquals(CatalogBody.Products, typing.body)
+
+            advanceTimeBy(1)
+            runCurrent()
+            assertEquals(CatalogBody.NoResults, expectMostRecentItem().body)
+        }
+    }
+
+    @Test
+    fun `every keystroke restarts the wait`() = runTest {
+        products.products.value = listOf(backpack, drive)
+        val viewModel = viewModel()
+
+        viewModel.uiState.test {
+            viewModel.onAction(CatalogAction.SearchChanged("z"))
+            advanceTimeBy(200)
+            viewModel.onAction(CatalogAction.SearchChanged("zz"))
+            advanceTimeBy(299)
+            assertEquals(CatalogBody.Products, expectMostRecentItem().body)
+
+            advanceTimeBy(1)
+            runCurrent()
+            assertEquals(CatalogBody.NoResults, expectMostRecentItem().body)
+        }
+    }
+
+    @Test
+    fun `clearing the search, the category and the order apply at once`() = runTest {
+        products.products.value = listOf(backpack, drive)
+        savedState["search"] = "zzz"
+        val viewModel = viewModel()
+
+        viewModel.uiState.test {
+            assertEquals(CatalogBody.NoResults, expectMostRecentItem().body)
+            viewModel.onAction(CatalogAction.SearchChanged(""))
+            runCurrent()
+            assertEquals(CatalogBody.Products, expectMostRecentItem().body)
+
+            viewModel.onAction(CatalogAction.CategorySelected("jewelery"))
+            runCurrent()
+            assertEquals(CatalogBody.NoResults, expectMostRecentItem().body)
+        }
     }
 
     @Test
@@ -289,6 +347,8 @@ class CatalogViewModelTest {
             expectMostRecentItem()
             viewModel.onAction(CatalogAction.SortSelected(ProductSort.TITLE_DESCENDING))
             viewModel.onAction(CatalogAction.SearchChanged("lamp"))
+            advanceTimeBy(300)
+            runCurrent()
             assertEquals(CatalogBody.NoResults, expectMostRecentItem().body)
 
             viewModel.onAction(CatalogAction.ClearFilters)
