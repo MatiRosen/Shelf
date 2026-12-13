@@ -34,7 +34,7 @@ android {
   buildFeatures {
     compose = true
     aidl = false
-    buildConfig = false
+    buildConfig = true
     shaders = false
   }
   testOptions {
@@ -130,6 +130,7 @@ dependencies {
   implementation(libs.retrofit)
   implementation(libs.retrofit.converter.kotlinx.serialization)
   implementation(libs.okhttp)
+  implementation(libs.okhttp.logging.interceptor)
   testImplementation(libs.okhttp.mockwebserver)
 
   // Dependency injection. Hilt 2.61 reads Kotlin metadata with kotlin-metadata-jvm 2.3, which cannot read
