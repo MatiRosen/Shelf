@@ -4,6 +4,7 @@ import java.math.BigDecimal
 import kotlin.time.Instant
 
 /** A quote the policy trusts (not stale, with a link, not slow to change). Override what a test is about. */
+@Suppress("LongParameterList") // A test builder: each field of DollarQuote can be set by name.
 fun dollarQuote(
     slug: String,
     ask: String?,

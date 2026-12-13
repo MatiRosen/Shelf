@@ -3,7 +3,10 @@ package com.rosenlabs.shelf.feature.exchangerate.domain
 import java.math.BigDecimal
 import kotlin.time.Instant
 
-/** One provider's dollar quote on comparadolar.ar, as the API reports it. [BestBuyRatePolicy] decides which to trust. */
+/**
+ * One provider's dollar quote on comparadolar.ar, as the API reports it. [BestBuyRatePolicy] decides which to
+ * trust.
+ */
 data class DollarQuote(
     val slug: String,
     val name: String,

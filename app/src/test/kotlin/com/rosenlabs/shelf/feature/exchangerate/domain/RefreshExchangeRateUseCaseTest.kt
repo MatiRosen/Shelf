@@ -18,7 +18,8 @@ class RefreshExchangeRateUseCaseTest {
 
     @Test
     fun `saves the best rate with the time it was fetched`() = runTest {
-        repository.quotesResult = DataResult.Success(listOf(dollarQuote("nacion", "1655"), dollarQuote("balanz", "1641")))
+        repository.quotesResult =
+            DataResult.Success(listOf(dollarQuote("nacion", "1655"), dollarQuote("balanz", "1641")))
 
         assertEquals(DataResult.Success(Unit), refresh())
         assertEquals(ExchangeRate.Live(BigDecimal("1641"), "Balanz", now), repository.latest.value)

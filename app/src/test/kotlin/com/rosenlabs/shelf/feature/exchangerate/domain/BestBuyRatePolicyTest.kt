@@ -66,7 +66,10 @@ class BestBuyRatePolicyTest {
     fun `a stale flag set to false wins over an old last seen time`() {
         assertEquals(
             live("1600", "Steady"),
-            best(dollarQuote("steady", "1600", stale = false, lastSeenAt = now - 30.hours), dollarQuote("balanz", "1641")),
+            best(
+                dollarQuote("steady", "1600", stale = false, lastSeenAt = now - 30.hours),
+                dollarQuote("balanz", "1641"),
+            ),
         )
     }
 
@@ -74,7 +77,11 @@ class BestBuyRatePolicyTest {
     fun `drops quotes without a link`() {
         assertEquals(
             live("1641", "Balanz"),
-            best(dollarQuote("nolink", "1600", url = null), dollarQuote("blank", "1610", url = " "), dollarQuote("balanz", "1641")),
+            best(
+                dollarQuote("nolink", "1600", url = null),
+                dollarQuote("blank", "1610", url = " "),
+                dollarQuote("balanz", "1641"),
+            ),
         )
     }
 
@@ -82,7 +89,12 @@ class BestBuyRatePolicyTest {
     fun `drops quotes without a positive ask`() {
         assertEquals(
             live("1641", "Balanz"),
-            best(dollarQuote("none", null), dollarQuote("zero", "0"), dollarQuote("negative", "-1"), dollarQuote("balanz", "1641")),
+            best(
+                dollarQuote("none", null),
+                dollarQuote("zero", "0"),
+                dollarQuote("negative", "-1"),
+                dollarQuote("balanz", "1641"),
+            ),
         )
     }
 
@@ -104,7 +116,12 @@ class BestBuyRatePolicyTest {
         // Median (1600 + 1650) / 2 = 1625, band 243.75: 1000 is 625 away.
         assertEquals(
             live("1600", "B"),
-            best(dollarQuote("a", "1000"), dollarQuote("b", "1600"), dollarQuote("c", "1650"), dollarQuote("d", "1700")),
+            best(
+                dollarQuote("a", "1000"),
+                dollarQuote("b", "1600"),
+                dollarQuote("c", "1650"),
+                dollarQuote("d", "1700"),
+            ),
         )
     }
 
