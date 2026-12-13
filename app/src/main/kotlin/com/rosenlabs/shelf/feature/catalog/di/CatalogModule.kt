@@ -6,6 +6,8 @@ import com.rosenlabs.shelf.feature.catalog.data.FakeStoreApi
 import com.rosenlabs.shelf.feature.catalog.data.OfflineFirstProductRepository
 import com.rosenlabs.shelf.feature.catalog.data.ProductDao
 import com.rosenlabs.shelf.feature.catalog.domain.ProductRepository
+import com.rosenlabs.shelf.feature.catalog.presentation.ClockMinuteTicker
+import com.rosenlabs.shelf.feature.catalog.presentation.MinuteTicker
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -22,6 +24,9 @@ abstract class CatalogModule {
 
     @Binds
     abstract fun productRepository(repository: OfflineFirstProductRepository): ProductRepository
+
+    @Binds
+    abstract fun minuteTicker(ticker: ClockMinuteTicker): MinuteTicker
 
     companion object {
         private const val BASE_URL = "https://fakestoreapi.com/"

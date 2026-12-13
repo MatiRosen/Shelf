@@ -1,0 +1,169 @@
+package com.rosenlabs.shelf.feature.catalog.presentation
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.rosenlabs.shelf.core.domain.Currency
+import com.rosenlabs.shelf.core.domain.DataError
+import com.rosenlabs.shelf.core.domain.DataResult
+import com.rosenlabs.shelf.core.domain.Money
+import com.rosenlabs.shelf.core.format.PriceFormatter
+import com.rosenlabs.shelf.feature.catalog.domain.CatalogContent
+import com.rosenlabs.shelf.feature.catalog.domain.CatalogQuery
+import com.rosenlabs.shelf.feature.catalog.domain.CatalogRefresh
+import com.rosenlabs.shelf.feature.catalog.domain.ObserveCatalogUseCase
+import com.rosenlabs.shelf.feature.catalog.domain.PricedProduct
+import com.rosenlabs.shelf.feature.catalog.domain.ProductSort
+import com.rosenlabs.shelf.feature.catalog.domain.RefreshCatalogUseCase
+import com.rosenlabs.shelf.feature.exchangerate.domain.ExchangeRate
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.util.Locale
+import javax.inject.Inject
+import kotlin.time.Instant
+
+/**
+ * The catalog screen's state holder. Room's products are shown at once; [onAction] with
+ * [CatalogAction.Refresh] (and opening the screen) only refreshes them, in products and rate at the same time.
+ */
+@HiltViewModel
+class CatalogViewModel @Inject constructor(
+    private val savedStateHandle: SavedStateHandle,
+    private val observeCatalog: ObserveCatalogUseCase,
+    private val refreshCatalog: RefreshCatalogUseCase,
+    private val priceFormatter: PriceFormatter,
+    minuteTicker: MinuteTicker,
+) : ViewModel() {
+
+    private val refreshState = MutableStateFlow(RefreshState())
+    private val locale = MutableStateFlow(Locale.getDefault())
+
+    private val query: Flow<CatalogQuery> = combine(
+        savedStateHandle.getStateFlow(KEY_SEARCH, ""),
+        savedStateHandle.getStateFlow<String?>(KEY_CATEGORY, null),
+        savedStateHandle.getStateFlow(KEY_SORT, ProductSort.TITLE_ASCENDING),
+    ) { search, category, sort -> CatalogQuery(search, category, sort) }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val catalog: Flow<CatalogContent> = query.flatMapLatest { observeCatalog(it) }
+
+    /** The query is combined on its own too, so the search field shows what was typed without waiting for Room. */
+    val uiState: StateFlow<CatalogUiState> =
+        combine(query, catalog, refreshState, locale, minuteTicker.ticks()) { query, content, refresh, locale, now ->
+            uiState(query, content, refresh, locale, now)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), initialState())
+
+    init {
+        refresh()
+    }
+
+    fun onAction(action: CatalogAction) {
+        when (action) {
+            is CatalogAction.SearchChanged -> savedStateHandle[KEY_SEARCH] = action.text
+            is CatalogAction.CategorySelected -> savedStateHandle[KEY_CATEGORY] = action.category
+            is CatalogAction.SortSelected -> savedStateHandle[KEY_SORT] = action.sort
+            CatalogAction.ClearFilters -> {
+                savedStateHandle[KEY_SEARCH] = ""
+                savedStateHandle[KEY_CATEGORY] = null
+            }
+            CatalogAction.Refresh -> refresh()
+            CatalogAction.RefreshErrorShown -> refreshState.update { it.copy(errorToShow = null) }
+        }
+    }
+
+    /** Prices are formatted for [locale], the app's language. The route calls this when the language changes. */
+    fun onLocaleChanged(locale: Locale) {
+        this.locale.value = locale
+    }
+
+    private fun refresh() {
+        if (refreshState.value.isRefreshing) return
+        refreshState.update { it.copy(isRefreshing = true) }
+        viewModelScope.launch {
+            val result = refreshCatalog()
+            refreshState.value = RefreshState(isRefreshing = false, lastResult = result, errorToShow = result.error)
+        }
+    }
+
+    private fun initialState() = CatalogUiState(
+        search = savedStateHandle[KEY_SEARCH] ?: "",
+        selectedCategory = savedStateHandle[KEY_CATEGORY],
+        sort = savedStateHandle[KEY_SORT] ?: ProductSort.TITLE_ASCENDING,
+    )
+
+    private fun uiState(
+        query: CatalogQuery,
+        content: CatalogContent,
+        refresh: RefreshState,
+        locale: Locale,
+        now: Instant,
+    ): CatalogUiState {
+        val body = body(content, refresh, locale)
+        return CatalogUiState(
+            search = query.search,
+            selectedCategory = query.category,
+            sort = query.sort,
+            categories = content.categories.map { slug ->
+                CategoryChip(slug, categoryLabel(slug), isSelected = slug == query.category)
+            },
+            body = body,
+            rateLine = rateLine(content.rate, refresh, locale, now),
+            isRefreshing = refresh.isRefreshing && body !is CatalogBody.Loading,
+            refreshError = refresh.errorToShow.takeIf { body !is CatalogBody.Error },
+        )
+    }
+
+    private fun body(content: CatalogContent, refresh: RefreshState, locale: Locale): CatalogBody {
+        val productsRefresh = refresh.lastResult?.products
+        return when {
+            content.products.isNotEmpty() -> CatalogBody.Products(content.products.map { it.toItem(locale) })
+            content.catalogSize > 0 -> CatalogBody.NoResults
+            refresh.isRefreshing || productsRefresh == null -> CatalogBody.Loading
+            productsRefresh is DataResult.Failure -> CatalogBody.Error(productsRefresh.error)
+            else -> CatalogBody.EmptyCatalog
+        }
+    }
+
+    private fun rateLine(rate: ExchangeRate, refresh: RefreshState, locale: Locale, now: Instant): RateLine {
+        val rateText = priceFormatter.format(Money(rate.arsPerUsd, Currency.ARS), locale)
+        return when (rate) {
+            is ExchangeRate.Live -> RateLine.Live(
+                rateText = rateText,
+                provider = rate.provider,
+                age = ageBetween(rate.fetchedAt, now),
+                isOffline = (refresh.lastResult?.rate as? DataResult.Failure)?.error == DataError.NO_CONNECTION,
+            )
+            is ExchangeRate.Reference -> RateLine.Reference(rateText)
+        }
+    }
+
+    private fun PricedProduct.toItem(locale: Locale) = ProductItem(
+        id = product.id,
+        title = product.title,
+        priceText = priceFormatter.format(price, locale),
+        imageUrl = product.imageUrl,
+    )
+
+    /** The last refresh: whether one is running, how the last one went, and the error the screen has not shown. */
+    private data class RefreshState(
+        val isRefreshing: Boolean = false,
+        val lastResult: CatalogRefresh? = null,
+        val errorToShow: DataError? = null,
+    )
+
+    private companion object {
+        const val KEY_SEARCH = "search"
+        const val KEY_CATEGORY = "category"
+        const val KEY_SORT = "sort"
+        const val STOP_TIMEOUT_MILLIS = 5_000L
+    }
+}
