@@ -13,6 +13,15 @@ interface ProductRepository {
 
     fun observeProducts(): Flow<List<Product>>
 
+    /** Emits at once, then after every change to the cached products. */
+    fun observeChanges(): Flow<Unit>
+
+    /** The categories of every cached product, and how many products are cached and match [query]. */
+    suspend fun overview(query: CatalogQuery): CatalogOverview
+
+    /** The products that match [query], in its order: [limit] at most, after skipping the first [offset]. */
+    suspend fun find(query: CatalogQuery, offset: Int, limit: Int): List<Product>
+
     fun observeProduct(id: Int): Flow<Product?>
 
     /** Replaces the cached products with the network's. */

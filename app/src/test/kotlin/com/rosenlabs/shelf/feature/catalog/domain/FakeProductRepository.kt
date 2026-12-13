@@ -18,6 +18,15 @@ class FakeProductRepository : ProductRepository {
 
     override fun observeProducts(): Flow<List<Product>> = products
 
+    override fun observeChanges(): Flow<Unit> = products.map { }
+
+    override suspend fun overview(query: CatalogQuery): CatalogOverview = products.value.let { all ->
+        CatalogOverview(all.categories(), catalogSize = all.size, matchCount = all.matching(query).size)
+    }
+
+    override suspend fun find(query: CatalogQuery, offset: Int, limit: Int): List<Product> =
+        products.value.matching(query).drop(offset).take(limit)
+
     override fun observeProduct(id: Int): Flow<Product?> = products.map { all -> all.firstOrNull { it.id == id } }
 
     override suspend fun refresh(): DataResult<Unit> {

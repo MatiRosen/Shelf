@@ -1,11 +1,8 @@
 package com.rosenlabs.shelf.feature.catalog.di
 
 import com.rosenlabs.shelf.core.network.buildRetrofit
-import com.rosenlabs.shelf.feature.catalog.data.CatalogDatabase
 import com.rosenlabs.shelf.feature.catalog.data.FakeStoreApi
 import com.rosenlabs.shelf.feature.catalog.data.OfflineFirstProductRepository
-import com.rosenlabs.shelf.feature.catalog.data.ProductDao
-import com.rosenlabs.shelf.feature.catalog.data.ProductSearchDao
 import com.rosenlabs.shelf.feature.catalog.domain.ProductRepository
 import com.rosenlabs.shelf.feature.catalog.presentation.ClockMinuteTicker
 import com.rosenlabs.shelf.feature.catalog.presentation.MinuteTicker
@@ -36,11 +33,5 @@ abstract class CatalogModule {
         @Singleton
         fun fakeStoreApi(client: OkHttpClient, json: Json): FakeStoreApi =
             buildRetrofit(BASE_URL, client, json).create()
-
-        @Provides
-        fun productDao(database: CatalogDatabase): ProductDao = database.productDao()
-
-        @Provides
-        fun productSearchDao(database: CatalogDatabase): ProductSearchDao = database.productSearchDao()
     }
 }

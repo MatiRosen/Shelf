@@ -1,6 +1,11 @@
 package com.rosenlabs.shelf.feature.catalog.domain
 
-/** What the user is looking for: a search text, a category ([category] null means every one) and an order. */
+/**
+ * What the user is looking for: a search text, a category ([category] null means every one) and an order.
+ *
+ * A product matches when its title's search key ([toSearchKey]) contains the search's, and it is in the category.
+ * The description is not searched. In every order, ties keep the id order.
+ */
 data class CatalogQuery(
     val search: String = "",
     val category: String? = null,

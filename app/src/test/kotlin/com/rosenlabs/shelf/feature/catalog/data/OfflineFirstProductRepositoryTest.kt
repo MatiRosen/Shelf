@@ -40,7 +40,7 @@ class OfflineFirstProductRepositoryTest {
     fun setUp() {
         database = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), ShelfDatabase::class.java)
             .build()
-        repository = OfflineFirstProductRepository(api, database.productDao(), dispatcher)
+        repository = OfflineFirstProductRepository(api, database, dispatcher)
     }
 
     @After
@@ -84,6 +84,16 @@ class OfflineFirstProductRepositoryTest {
         repository.refresh()
 
         assertTrue(dispatcher.dispatches > 0)
+    }
+
+    @Test
+    fun `tells about a change after every refresh`() = runTest {
+        repository.observeChanges().test {
+            awaitItem()
+            api.products = listOf(dto(1))
+            repository.refresh()
+            awaitItem()
+        }
     }
 
     @Test

@@ -5,8 +5,12 @@ import com.rosenlabs.shelf.core.dispatchers.DefaultDispatcher
 import com.rosenlabs.shelf.core.domain.DataError
 import com.rosenlabs.shelf.core.domain.DataResult
 import com.rosenlabs.shelf.core.network.networkResult
+import com.rosenlabs.shelf.feature.catalog.domain.CatalogOverview
+import com.rosenlabs.shelf.feature.catalog.domain.CatalogQuery
 import com.rosenlabs.shelf.feature.catalog.domain.Product
 import com.rosenlabs.shelf.feature.catalog.domain.ProductRepository
+import com.rosenlabs.shelf.feature.catalog.domain.ProductSort
+import com.rosenlabs.shelf.feature.catalog.domain.toSearchKey
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -20,12 +24,31 @@ import javax.inject.Inject
  */
 class OfflineFirstProductRepository @Inject constructor(
     private val api: FakeStoreApi,
-    private val dao: ProductDao,
+    private val database: CatalogDatabase,
     @param:DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
 ) : ProductRepository {
 
+    private val dao = database.productDao()
+    private val search = database.productSearchDao()
+
     override fun observeProducts(): Flow<List<Product>> =
         dao.observeAll().map { entities -> entities.map { it.toDomain() } }
+
+    override fun observeChanges(): Flow<Unit> = database.invalidationTracker.createFlow(ProductEntity.TABLE).map { }
+
+    override suspend fun overview(query: CatalogQuery): CatalogOverview =
+        search.overview(query.category, query.likePattern())
+
+    override suspend fun find(query: CatalogQuery, offset: Int, limit: Int): List<Product> {
+        val pattern = query.likePattern()
+        val entities = when (query.sort) {
+            ProductSort.TITLE_ASCENDING -> search.byTitleAscending(query.category, pattern, offset, limit)
+            ProductSort.TITLE_DESCENDING -> search.byTitleDescending(query.category, pattern, offset, limit)
+            ProductSort.PRICE_ASCENDING -> search.byPriceAscending(query.category, pattern, offset, limit)
+            ProductSort.PRICE_DESCENDING -> search.byPriceDescending(query.category, pattern, offset, limit)
+        }
+        return entities.map { it.toDomain() }
+    }
 
     override fun observeProduct(id: Int): Flow<Product?> = dao.observe(id).map { it?.toDomain() }
 
@@ -45,4 +68,10 @@ class OfflineFirstProductRepository @Inject constructor(
         } catch (expected: SQLiteException) {
             DataResult.Failure(DataError.UNEXPECTED)
         }
+}
+
+/** The LIKE pattern of this query's search: its search key anywhere in the title, with LIKE's wildcards escaped. */
+private fun CatalogQuery.likePattern(): String {
+    val key = search.toSearchKey().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return "%$key%"
 }
