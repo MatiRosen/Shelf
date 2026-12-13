@@ -150,6 +150,9 @@ com.rosenlabs.shelf           # app shell: Application, MainActivity, the naviga
 - Use `viewModelScope` in ViewModels, and expose state with `stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initial)`.
 - Collect in Compose with `collectAsStateWithLifecycle()`.
 - In production code: no `GlobalScope`, no `runBlocking` and no `Thread.sleep`.
+- Nothing blocks the main thread. Room's and Retrofit's `suspend` functions are main-safe. Any other work that grows
+  with the data (mapping a whole answer, reading and formatting a page) moves to an injected dispatcher with
+  `withContext`. Debug builds log main-thread disk and network access with `StrictMode`.
 - Room returns `Flow` for data we observe and `suspend` functions for writes. Retrofit uses `suspend` functions.
 - Map exceptions to domain errors at the `data` boundary. Rethrow `CancellationException`: never swallow it.
 

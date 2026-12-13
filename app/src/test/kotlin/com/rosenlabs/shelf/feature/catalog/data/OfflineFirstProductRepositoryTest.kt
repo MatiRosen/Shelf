@@ -9,9 +9,11 @@ import com.rosenlabs.shelf.core.domain.Currency
 import com.rosenlabs.shelf.core.domain.DataError
 import com.rosenlabs.shelf.core.domain.DataResult
 import com.rosenlabs.shelf.core.domain.Money
+import com.rosenlabs.shelf.core.testing.CountingDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -22,6 +24,7 @@ import java.math.BigDecimal
 class OfflineFirstProductRepositoryTest {
 
     private val api = InMemoryFakeStoreApi()
+    private val dispatcher = CountingDispatcher()
     private lateinit var database: ShelfDatabase
     private lateinit var repository: OfflineFirstProductRepository
 
@@ -37,7 +40,7 @@ class OfflineFirstProductRepositoryTest {
     fun setUp() {
         database = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), ShelfDatabase::class.java)
             .build()
-        repository = OfflineFirstProductRepository(api, database.productDao())
+        repository = OfflineFirstProductRepository(api, database.productDao(), dispatcher)
     }
 
     @After
@@ -72,6 +75,15 @@ class OfflineFirstProductRepositoryTest {
 
         assertEquals(DataResult.Failure(DataError.UNEXPECTED), repository.refresh())
         repository.observeProducts().test { assertEquals(listOf(1), awaitItem().map { it.id }) }
+    }
+
+    @Test
+    fun `the refresh maps the answer on the CPU dispatcher, not on the caller's thread`() = runTest {
+        api.products = (1..3).map { dto(it) }
+
+        repository.refresh()
+
+        assertTrue(dispatcher.dispatches > 0)
     }
 
     @Test

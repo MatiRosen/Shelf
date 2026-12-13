@@ -1,13 +1,16 @@
 package com.rosenlabs.shelf.feature.catalog.data
 
 import android.database.sqlite.SQLiteException
+import com.rosenlabs.shelf.core.dispatchers.DefaultDispatcher
 import com.rosenlabs.shelf.core.domain.DataError
 import com.rosenlabs.shelf.core.domain.DataResult
 import com.rosenlabs.shelf.core.network.networkResult
 import com.rosenlabs.shelf.feature.catalog.domain.Product
 import com.rosenlabs.shelf.feature.catalog.domain.ProductRepository
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 /**
@@ -18,6 +21,7 @@ import javax.inject.Inject
 class OfflineFirstProductRepository @Inject constructor(
     private val api: FakeStoreApi,
     private val dao: ProductDao,
+    @param:DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
 ) : ProductRepository {
 
     override fun observeProducts(): Flow<List<Product>> =
@@ -34,7 +38,9 @@ class OfflineFirstProductRepository @Inject constructor(
     /** Replaces the cache with [products]. A write Room refuses (a full disk, a repeated id) is an unexpected error. */
     private suspend fun store(products: List<ProductDto>): DataResult<Unit> =
         try {
-            dao.replaceAll(products.map { it.toEntity() })
+            // Off the main thread: with thousands of products, mapping the whole answer takes a while.
+            val entities = withContext(defaultDispatcher) { products.map { it.toEntity() } }
+            dao.replaceAll(entities)
             DataResult.Success(Unit)
         } catch (expected: SQLiteException) {
             DataResult.Failure(DataError.UNEXPECTED)
