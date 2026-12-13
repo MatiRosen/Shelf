@@ -8,6 +8,11 @@ on:
 # create the release but never sees the secrets.
 permissions: {}
 
+# An explicit bash adds -o pipefail, so a failing command in a pipe fails the step.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   build:
     name: Signed release APK
