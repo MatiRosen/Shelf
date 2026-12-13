@@ -159,19 +159,22 @@ def commit_subject(command: str, commit_start: int) -> Optional[str]:
     return None
 
 
+def push_arguments(command: str, push_start: int) -> List[str]:
+    """The arguments of the `git push` that starts at push_start, up to the end of that command."""
+    arguments = []
+    for token in tokens_of(command[push_start:])[1:]:  # skip "push"
+        if token in COMMAND_SEPARATORS:
+            break
+        arguments.append(token)
+    return arguments
+
+
 def push_targets(command: str, push_start: int) -> List[str]:
     """The branch names a `git push` writes to, taken from its refspecs (`main`, `HEAD:main`, `+develop`).
 
     `HEAD` and `@` come back as they are: they name the current branch, which the caller resolves.
     """
-    tokens = tokens_of(command[push_start:])[1:]  # skip "push"
-    positional = []
-    for token in tokens:
-        if token in COMMAND_SEPARATORS:
-            break
-        if token.startswith("-"):
-            continue
-        positional.append(token)
+    positional = [argument for argument in push_arguments(command, push_start) if not argument.startswith("-")]
     refspecs = positional[1:]  # the first positional argument is the remote
     targets = []
     for refspec in refspecs:
@@ -209,10 +212,10 @@ def check_commit(command: str, commit_start: int, repo_dir: str) -> Optional[str
 
 
 def check_push(command: str, push_start: int, repo_dir: str) -> Optional[str]:
-    segment_tokens = tokens_of(command[push_start:])
-    if "--tags" in segment_tokens:
-        return None
-    targets = push_targets(command, push_start) or ["HEAD"]  # no refspec: git pushes the current branch
+    targets = push_targets(command, push_start)
+    if not targets and "--tags" in push_arguments(command, push_start):
+        return None  # tags only: a refspec next to --tags is still pushed, so it is checked below
+    targets = targets or ["HEAD"]  # no refspec: git pushes the current branch
     if any(target in CURRENT_BRANCH_NAMES for target in targets):
         current = hook_io.git(repo_dir, "rev-parse", "--abbrev-ref", "HEAD")
         targets = [current if target in CURRENT_BRANCH_NAMES else target for target in targets]

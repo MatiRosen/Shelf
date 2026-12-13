@@ -145,6 +145,15 @@ class CheckTest(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertIsNone(gitflow_guard.check(command, repo))
 
+    def test_tags_only_skip_the_check_when_the_push_has_no_refspec(self):
+        repo = make_repo("develop")
+        for command in ("git push --tags origin develop", "git push origin develop && git push --tags"):
+            with self.subTest(command=command):
+                self.assertIn("Do not push to `develop`", gitflow_guard.check(command, repo))
+        for command in ("git push --tags", "git push origin --tags", "git push origin v1.0.0"):
+            with self.subTest(command=command):
+                self.assertIsNone(gitflow_guard.check(command, repo))
+
     def test_ignores_other_commands(self):
         self.assertIsNone(gitflow_guard.check("./gradlew testDebugUnitTest", make_repo("main")))
 
