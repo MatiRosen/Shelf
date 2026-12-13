@@ -163,6 +163,10 @@ dependencies {
   implementation(libs.hilt.android)
   ksp(libs.hilt.compiler)
   ksp(libs.kotlin.metadata.jvm)
+  implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
+  testImplementation(libs.hilt.android.testing)
+  kspTest(libs.hilt.compiler)
+  kspTest(libs.kotlin.metadata.jvm)
 
   // Compose rules 0.5+ need detekt 2 (alpha); 0.4.28 is the last release for detekt 1.23.
   detektPlugins(libs.compose.rules.detekt)
