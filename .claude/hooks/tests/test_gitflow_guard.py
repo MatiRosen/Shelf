@@ -211,6 +211,19 @@ class CheckTest(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertIsNone(gitflow_guard.check(command, repo))
 
+    def test_takes_refspecs_the_shell_computes_as_the_current_branch(self):
+        repo = make_repo("develop")
+        for command in (
+            'git push -u origin "$(git branch --show-current)"',
+            "git push -u origin $(git branch --show-current)",
+            'git push origin "$BRANCH"',
+            "git push origin HEAD:${TARGET}",
+        ):
+            with self.subTest(command=command):
+                self.assertIn("Do not push to `develop`", gitflow_guard.check(command, repo))
+        command = 'git push -u origin "$(git branch --show-current)"'
+        self.assertIsNone(gitflow_guard.check(command, make_repo("feature/x")))
+
     def test_blocks_pushes_that_update_every_branch(self):
         repo = make_repo("feature/x")
         for command in (

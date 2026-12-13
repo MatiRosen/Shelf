@@ -303,14 +303,21 @@ def check_commit(command: str, commit_start: int, repo_dir: str) -> Optional[str
     return subject_problem(subject) if subject is not None else None
 
 
+def names_current_branch(target: str) -> bool:
+    """Whether a push target stands for the branch that is checked out: `HEAD`, `@`, or a name the shell computes
+    (`$BRANCH`, `"$(git branch --show-current)"`). A computed name cannot be read here, and the current branch is what
+    such a command is usually written to push."""
+    return target in CURRENT_BRANCH_NAMES or "$" in target or "`" in target
+
+
 def check_push(command: str, push_start: int, repo_dir: str) -> Optional[str]:
     targets = push_targets(command, push_start)
     if not targets and "--tags" in push_arguments(command, push_start):
         return None  # tags only: a refspec next to --tags is still pushed, so it is checked below
     targets = targets or ["HEAD"]  # no refspec: git pushes the current branch
-    if any(target in CURRENT_BRANCH_NAMES for target in targets):
+    if any(names_current_branch(target) for target in targets):
         current = hook_io.git(repo_dir, "rev-parse", "--abbrev-ref", "HEAD")
-        targets = [current if target in CURRENT_BRANCH_NAMES else target for target in targets]
+        targets = [current if names_current_branch(target) else target for target in targets]
     protected = [
         branch
         for branch in sorted(PROTECTED_BRANCHES)
