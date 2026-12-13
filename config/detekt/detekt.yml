@@ -17,7 +17,7 @@ style:
     excludes: ['**/test/**', '**/androidTest/**', '**/core/designsystem/theme/**']
   UnusedPrivateMember:
     # Previews are private and only read by the IDE.
-    ignoreAnnotated: ['Preview', 'PreviewLightDark']
+    ignoreAnnotated: ['Preview', 'PreviewLightDark', 'PreviewScreenSizes']
 
 Compose:
   Material2:
