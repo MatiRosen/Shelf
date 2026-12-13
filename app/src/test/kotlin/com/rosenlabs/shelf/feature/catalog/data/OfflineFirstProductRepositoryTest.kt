@@ -64,6 +64,17 @@ class OfflineFirstProductRepositoryTest {
     }
 
     @Test
+    fun `a refresh the cache cannot store is an unexpected error and keeps the cached products`() = runTest {
+        api.products = listOf(dto(1))
+        repository.refresh()
+        // Two products with one id break the primary key, so Room cannot store the answer.
+        api.products = listOf(dto(2), dto(2))
+
+        assertEquals(DataResult.Failure(DataError.UNEXPECTED), repository.refresh())
+        repository.observeProducts().test { assertEquals(listOf(1), awaitItem().map { it.id }) }
+    }
+
+    @Test
     fun `observes one product priced in dollars`() = runTest {
         api.products = listOf(dto(1))
         repository.refresh()

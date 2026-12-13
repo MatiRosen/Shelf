@@ -6,11 +6,11 @@ sealed interface DataResult<out T> {
     data class Failure(val error: DataError) : DataResult<Nothing>
 }
 
-/** Why data could not be read from the network. */
+/** Why data could not be read from the network, or stored. */
 enum class DataError {
     /** No connection, or the server did not answer in time. */
     NO_CONNECTION,
 
-    /** The server answered with an error, or with something the app cannot read. */
+    /** The server answered with an error or with something the app cannot read, or the app could not store it. */
     UNEXPECTED,
 }

@@ -1,5 +1,7 @@
 package com.rosenlabs.shelf.feature.catalog.data
 
+import android.database.sqlite.SQLiteException
+import com.rosenlabs.shelf.core.domain.DataError
 import com.rosenlabs.shelf.core.domain.DataResult
 import com.rosenlabs.shelf.core.network.networkResult
 import com.rosenlabs.shelf.feature.catalog.domain.Product
@@ -25,10 +27,16 @@ class OfflineFirstProductRepository @Inject constructor(
 
     override suspend fun refresh(): DataResult<Unit> =
         when (val result = networkResult { api.products() }) {
-            is DataResult.Success -> {
-                dao.replaceAll(result.value.map { it.toEntity() })
-                DataResult.Success(Unit)
-            }
+            is DataResult.Success -> store(result.value)
             is DataResult.Failure -> result
+        }
+
+    /** Replaces the cache with [products]. A write Room refuses (a full disk, a repeated id) is an unexpected error. */
+    private suspend fun store(products: List<ProductDto>): DataResult<Unit> =
+        try {
+            dao.replaceAll(products.map { it.toEntity() })
+            DataResult.Success(Unit)
+        } catch (expected: SQLiteException) {
+            DataResult.Failure(DataError.UNEXPECTED)
         }
 }
