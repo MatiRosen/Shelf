@@ -79,4 +79,18 @@ internal object CatalogPreviewData {
     val error = CatalogUiState(body = CatalogBody.Error(DataError.NO_CONNECTION))
 
     val empty = CatalogUiState(body = CatalogBody.EmptyCatalog)
+
+    fun detail(locale: Locale): ProductDetailUiState.Content = ProductDetailUiState.Content(
+        ProductDetail(
+            id = 1,
+            title = "Fjallraven - Foldsack No. 1 Backpack, Fits 15 Laptops",
+            priceText = ars(BigDecimal("109.95") * rate, locale),
+            imageUrl = "https://fakestoreapi.com/img/81fPKd-2AYL._AC_SL1500_t.png",
+            category = categoryLabel("men's clothing"),
+            ratingText = String.format(locale, "%.1f", 3.9),
+            ratingCount = 120,
+            description = "Your perfect pack for everyday use and walks in the forest. Stash your laptop " +
+                "(up to 15 inches) in the padded sleeve, your everyday",
+        ),
+    )
 }
