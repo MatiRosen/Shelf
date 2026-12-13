@@ -2,6 +2,7 @@ package com.rosenlabs.shelf.feature.catalog.data
 
 import android.database.sqlite.SQLiteException
 import com.rosenlabs.shelf.core.dispatchers.DefaultDispatcher
+import com.rosenlabs.shelf.core.dispatchers.IoDispatcher
 import com.rosenlabs.shelf.core.domain.DataError
 import com.rosenlabs.shelf.core.domain.DataResult
 import com.rosenlabs.shelf.core.network.networkResult
@@ -26,6 +27,7 @@ class OfflineFirstProductRepository @Inject constructor(
     private val api: FakeStoreApi,
     private val database: CatalogDatabase,
     @param:DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
+    @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : ProductRepository {
 
     private val dao = database.productDao()
@@ -50,7 +52,7 @@ class OfflineFirstProductRepository @Inject constructor(
     override fun observeProduct(id: Int): Flow<Product?> = dao.observe(id).map { it?.toDomain() }
 
     override suspend fun refresh(): DataResult<Unit> =
-        when (val result = networkResult { api.products() }) {
+        when (val result = networkResult(ioDispatcher) { api.products() }) {
             is DataResult.Success -> store(result.value)
             is DataResult.Failure -> result
         }

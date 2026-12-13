@@ -7,6 +7,7 @@ import com.rosenlabs.shelf.feature.catalog.domain.ProductRepository
 import com.rosenlabs.shelf.feature.catalog.presentation.ClockMinuteTicker
 import com.rosenlabs.shelf.feature.catalog.presentation.MinuteTicker
 import dagger.Binds
+import dagger.Lazy
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -29,9 +30,10 @@ abstract class CatalogModule {
     companion object {
         private const val BASE_URL = "https://fakestoreapi.com/"
 
+        /** Takes the client lazily: building the API must not build it (see [buildRetrofit]). */
         @Provides
         @Singleton
-        fun fakeStoreApi(client: OkHttpClient, json: Json): FakeStoreApi =
-            buildRetrofit(BASE_URL, client, json).create()
+        fun fakeStoreApi(client: Lazy<OkHttpClient>, json: Json): FakeStoreApi =
+            buildRetrofit(BASE_URL, client::get, json).create()
     }
 }

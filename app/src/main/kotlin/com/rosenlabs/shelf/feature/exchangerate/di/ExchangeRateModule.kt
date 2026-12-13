@@ -9,6 +9,7 @@ import com.rosenlabs.shelf.feature.exchangerate.data.OfflineFirstExchangeRateRep
 import com.rosenlabs.shelf.feature.exchangerate.domain.ExchangeRateRepository
 import com.rosenlabs.shelf.feature.exchangerate.domain.ReferenceRateProvider
 import dagger.Binds
+import dagger.Lazy
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -31,10 +32,11 @@ abstract class ExchangeRateModule {
     companion object {
         private const val BASE_URL = "https://api.comparadolar.ar/"
 
+        /** Takes the client lazily: building the API must not build it (see [buildRetrofit]). */
         @Provides
         @Singleton
-        fun comparaDolarApi(client: OkHttpClient, json: Json): ComparaDolarApi =
-            buildRetrofit(BASE_URL, client, json).create()
+        fun comparaDolarApi(client: Lazy<OkHttpClient>, json: Json): ComparaDolarApi =
+            buildRetrofit(BASE_URL, client::get, json).create()
 
         @Provides
         fun exchangeRateDao(database: ExchangeRateDatabase): ExchangeRateDao = database.exchangeRateDao()

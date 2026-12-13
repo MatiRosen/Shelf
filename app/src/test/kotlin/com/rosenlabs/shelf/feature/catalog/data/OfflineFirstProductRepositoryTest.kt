@@ -25,7 +25,8 @@ import java.math.BigDecimal
 class OfflineFirstProductRepositoryTest {
 
     private val api = InMemoryFakeStoreApi()
-    private val dispatcher = CountingDispatcher()
+    private val cpu = CountingDispatcher()
+    private val io = CountingDispatcher()
     private lateinit var database: ShelfDatabase
     private lateinit var repository: OfflineFirstProductRepository
 
@@ -41,7 +42,7 @@ class OfflineFirstProductRepositoryTest {
     fun setUp() {
         database = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), ShelfDatabase::class.java)
             .build()
-        repository = OfflineFirstProductRepository(api, database, dispatcher)
+        repository = OfflineFirstProductRepository(api, database, cpu, io)
     }
 
     @After
@@ -84,7 +85,16 @@ class OfflineFirstProductRepositoryTest {
 
         repository.refresh()
 
-        assertTrue(dispatcher.dispatches > 0)
+        assertTrue(cpu.dispatches > 0)
+    }
+
+    @Test
+    fun `the refresh calls the API on the IO dispatcher, not on the caller's thread`() = runTest {
+        api.products = listOf(dto(1))
+
+        repository.refresh()
+
+        assertTrue(io.dispatches > 0)
     }
 
     @Test

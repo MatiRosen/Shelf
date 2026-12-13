@@ -21,7 +21,8 @@ class FakeStoreApiTest {
     @Before
     fun setUp() {
         server.start()
-        api = buildRetrofit(server.url("/").toString(), OkHttpClient(), networkJson).create()
+        val client = OkHttpClient()
+        api = buildRetrofit(server.url("/").toString(), { client }, networkJson).create()
     }
 
     @After

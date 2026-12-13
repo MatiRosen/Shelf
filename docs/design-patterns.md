@@ -39,3 +39,12 @@ is, why it is there and where it comes from. Each class also names its pattern i
   from the cart. Nothing polls and nothing has to remember to update the UI. The catalog's signal carries no products:
   it says that something changed, and the list reloads only the pages around the user.
 - **Source:** [Observer](https://refactoring.guru/es/design-patterns/observer).
+
+## Proxy (virtual proxy)
+
+- **Where:** `buildRetrofit` in `core.network`. Retrofit gets a call factory that stands in for the app's
+  `OkHttpClient`, and each feature's Hilt module passes the client as a `dagger.Lazy`.
+- **Why:** building an `OkHttpClient` creates its SSL context, about 170 ms on a phone. Hilt builds the APIs with the
+  screen's ViewModel, on the main thread, and StrictMode caught the client being built there at every launch. Behind
+  the proxy, the first network call builds the client, on the IO dispatcher `networkResult` runs it on.
+- **Source:** [Proxy](https://refactoring.guru/es/design-patterns/proxy).

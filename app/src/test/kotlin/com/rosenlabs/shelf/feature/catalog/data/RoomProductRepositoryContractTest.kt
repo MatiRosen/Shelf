@@ -31,7 +31,8 @@ class RoomProductRepositoryContractTest : ProductRepositoryContract() {
     /** Stores [products] the way the app does: through a refresh from the API. */
     override suspend fun repositoryWith(vararg products: Product): ProductRepository {
         val api = InMemoryFakeStoreApi().apply { this.products = products.map { it.toDto() } }
-        return OfflineFirstProductRepository(api, database, UnconfinedTestDispatcher()).also { it.refresh() }
+        val dispatcher = UnconfinedTestDispatcher()
+        return OfflineFirstProductRepository(api, database, dispatcher, dispatcher).also { it.refresh() }
     }
 
     private fun Product.toDto() = ProductDto(

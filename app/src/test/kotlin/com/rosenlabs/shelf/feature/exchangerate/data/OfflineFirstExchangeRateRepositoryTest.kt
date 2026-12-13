@@ -7,10 +7,12 @@ import app.cash.turbine.test
 import com.rosenlabs.shelf.ShelfDatabase
 import com.rosenlabs.shelf.core.domain.DataError
 import com.rosenlabs.shelf.core.domain.DataResult
+import com.rosenlabs.shelf.core.testing.CountingDispatcher
 import com.rosenlabs.shelf.feature.exchangerate.domain.ExchangeRate
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -22,6 +24,7 @@ import kotlin.time.Instant
 class OfflineFirstExchangeRateRepositoryTest {
 
     private val api = InMemoryComparaDolarApi()
+    private val io = CountingDispatcher()
     private lateinit var database: ShelfDatabase
     private lateinit var repository: OfflineFirstExchangeRateRepository
 
@@ -29,12 +32,19 @@ class OfflineFirstExchangeRateRepositoryTest {
     fun setUp() {
         database = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), ShelfDatabase::class.java)
             .build()
-        repository = OfflineFirstExchangeRateRepository(api, database.exchangeRateDao())
+        repository = OfflineFirstExchangeRateRepository(api, database.exchangeRateDao(), io)
     }
 
     @After
     fun tearDown() {
         database.close()
+    }
+
+    @Test
+    fun `fetching calls the API on the IO dispatcher, not on the caller's thread`() = runTest {
+        repository.fetchQuotes()
+
+        assertTrue(io.dispatches > 0)
     }
 
     @Test

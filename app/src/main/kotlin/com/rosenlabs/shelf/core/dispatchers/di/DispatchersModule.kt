@@ -1,6 +1,7 @@
 package com.rosenlabs.shelf.core.dispatchers.di
 
 import com.rosenlabs.shelf.core.dispatchers.DefaultDispatcher
+import com.rosenlabs.shelf.core.dispatchers.IoDispatcher
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -16,4 +17,8 @@ object DispatchersModule {
     @Provides
     @DefaultDispatcher
     fun defaultDispatcher(): CoroutineDispatcher = Dispatchers.Default
+
+    @Provides
+    @IoDispatcher
+    fun ioDispatcher(): CoroutineDispatcher = Dispatchers.IO
 }

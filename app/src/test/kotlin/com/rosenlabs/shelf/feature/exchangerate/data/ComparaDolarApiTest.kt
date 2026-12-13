@@ -26,7 +26,8 @@ class ComparaDolarApiTest {
     fun setUp() {
         server.start()
         server.enqueue(MockResponse.Builder().body(Fixtures.read("/comparadolar/usd-2026-12-13.json")).build())
-        api = buildRetrofit(server.url("/").toString(), OkHttpClient(), networkJson).create()
+        val client = OkHttpClient()
+        api = buildRetrofit(server.url("/").toString(), { client }, networkJson).create()
     }
 
     @After
