@@ -10,15 +10,17 @@ Cómo usé inteligencia artificial para construir Shelf.
 - **Hooks propios** (`.claude/hooks/`): bloquean commits y pushes fuera de git flow, corren los tests antes de abrir un PR y avisan cuando un import rompe las capas.
 - **MobiAI Brain** (`.mobiai/brain/`): las decisiones con fecha y lo que aprendimos de las librerías, para que cada sesión nueva las respete.
 - **Subagentes de Claude Code**: trabajo independiente en paralelo.
+- **Skill de grilling** (`mattpocock-skills:grilling`): antes de planificar, Claude me interroga por rondas y da su recomendación en cada pregunta. Las decisiones las tomo yo.
+- **Skill `android-profiler` y adb**: medir frames y trazas de Perfetto en un celular real.
 
 ## Interacciones clave
 
 | Tarea | Herramienta | Qué pedí | Qué hice con el resultado | Por qué |
 |---|---|---|---|---|
 | Automatizar las reglas del proyecto | Claude Code | Que las reglas de CLAUDE.md se chequeen solas: hooks para git flow y Conventional Commits, y skills para features, reviews y releases | Lo acepté, y después lo corregí: un review encontró formas de esquivar los hooks | Que las reglas no dependan de que Claude o yo nos acordemos de ellas en cada commit |
-| Herramientas de calidad: Konsist, Robolectric, Hilt, detekt y Kover | Claude Code y la skill de planificación de MobiAI | Un plan paso a paso, y después ejecutarlo | Acepté el plan. Pregunté si convenía ejecutarlo con subagentes; me recomendó hacerlo en la misma sesión y lo acepté | Las tareas tocaban los mismos archivos de build y dependían una de otra: paralelizarlas daba conflictos sin ganar tiempo |
+| Diseñar el catálogo | Skill de grilling | Que Claude me interrogue en rondas sobre el alcance y el diseño, con su recomendación en cada pregunta | Acepté la mayoría y cambié tres: el detalle entra en la v1.0, los montos sin serializer propio y una cotización de referencia de $1650 | Las decisiones las quería tomar yo, y que quede registrado cuáles fueron mías |
 | Revisar los PRs | `/review-pr` en una sesión aparte | Revisar cada PR en una sesión que no escribió el código | Acepté los hallazgos y los arreglé antes de seguir | La sesión que escribe el código tiende a confirmar lo que hizo. La sesión aparte encontró agujeros en los hooks (PR #1) y cuatro huecos en las reglas de arquitectura y cobertura (PR #2) |
-| Endurecer los hooks | Subagente de Claude Code | Arreglar los hallazgos del review del PR #1, con tests primero, mientras yo revisaba el PR #2 | Lo acepté después de que la sesión principal revisara el diff y probara 20 comandos de uso diario | Era trabajo independiente, en otra copia del repo. Además encontró agujeros que el review no había visto |
+| La grilla se veía trabada al cambiar de categoría | Claude Code con adb y Perfetto | Le pregunté si era porque estaba instalado el build de debug | Acepté el diagnóstico y activamos R8, que el release no tenía: el frame más lento al cambiar de categoría pasó de 81–105 ms en debug a 27–28 ms en release con R8 | Lo que vi era real, pero venía del build y no del código. Sin medir los tres builds habría optimizado la grilla sin motivo |
 | Protección de ramas en GitHub | Claude Code | Claude propuso exigir un PR para mergear a `main` y `develop` | La descarté | Solo yo pusheo a este repo: de afuera pueden abrir un PR desde un fork, pero no pushear ni mergear. Para mis errores o los de Claude alcanza con el hook |
 
 ## Cuando la AI se equivocó
@@ -37,6 +39,14 @@ Como el repo no tiene protección de ramas, el hook era la única barrera. Lo ar
 
 **Probé los scripts del CI en un entorno distinto al real.** Claude probó los scripts de `release.yml` en mi máquina con una opción de bash (`pipefail`) que en GitHub no estaba activada. Las pruebas pasaban, pero en GitHub un error en medio de un comando iba a mostrar un mensaje engañoso. Lo encontró un subagente revisor y ahora los workflows activan esa opción. Aprendí que una prueba local vale lo que se parezca al entorno real.
 
+**La cotización del dólar iba a salir mal.** La primera versión de la política de comparadolar.ar excluía a Brubank, que el sitio no excluye, y no descartaba las cotizaciones viejas. Lo encontramos comparando contra el código fuente del sitio y la respuesta real de la API: ese día Banco Supervielle tenía una cotización vieja de $1575,50 y habría sido la elegida, en vez de Balanz a $1641. Ahora un test fija ese caso con la respuesta real. Aprendí a verificar las reglas de un servicio externo contra su fuente, no contra lo que la AI recuerda de él.
+
+**El horizontal no mostraba ni un producto, y estaba en las capturas.** En un celular en horizontal, la lista al lado del detalle medía unos 320 dp: la grilla quedaba en una columna y cada tarjeta era más alta que la pantalla. La captura de referencia ya lo mostraba, y Claude había dicho que revisó las 27 imágenes a ojo. Lo noté yo usando la app. Aprendí que revisar una captura no es solo ver que nada se rompió: hay que preguntarse si la pantalla se puede usar.
+
+**El plan traía tests que no aguantaron la primera corrida.** El plan tenía el código completo de cada test, y varios suponían cosas falsas sobre Compose, como que un nodo debajo del borde de la pantalla "se ve". Los encontró el TDD: cada test se corrió y falló antes de escribir el código. Aprendí que un plan con código completo sigue siendo una hipótesis hasta que corre.
+
+**Las mediciones con 10.000 productos se hicieron en debug.** Sirvieron para comparar antes y después, pero los números absolutos eran los de un build de debug, que en mi celular es el doble de lento que el release. Me di cuenta porque la grilla se veía trabada, y recién ahí medimos los tres builds.
+
 ## Decisiones mías
 
 - **Tests antes de cada PR, no después de cada tarea.** Compilar tarda, así que el chequeo completo corre antes de abrir cada PR.
@@ -44,10 +54,17 @@ Como el repo no tiene protección de ramas, el hook era la única barrera. Lo ar
 - **Un solo módulo de Gradle, con las capas controladas por Konsist.** Con pocas features, los módulos suman archivos de build y syncs más lentos sin beneficio. Konsist da la misma garantía: si se rompe una regla de capas, falla el build.
 - **Sin Firebase en la v1.0.** No hay backend que mande notificaciones, Remote Config solo lo vería quien tenga la consola, y Crashlytics pide un `google-services.json` en cada build. Crashlytics entra cuando la app tenga usuarios reales.
 - **Firma del APK desde variables de entorno.** El keystore nunca entra al repo: GitHub lo recibe como secret. Sin las variables, el build local sigue andando y sale sin firmar.
+- **El detalle del producto entra en la v1.0.** Claude recomendaba dejarlo afuera. Lo sumé porque le da lugar a la descripción completa y a la valoración.
+- **Una cotización de referencia de $1650 cuando nunca se pudo obtener una real.** Claude proponía mostrar "precio no disponible". Preferí que el catálogo siempre muestre un precio en pesos, y avisar que es de referencia.
+- **Montos exactos sin parseo propio.** Claude propuso primero un serializer de `BigDecimal`. Elegí convertir una sola vez en el mapper, que da aritmética exacta sin código de parseo nuestro.
+- **Que nada trabe el hilo principal, aunque haya 10.000 productos.** La primera versión filtraba y ordenaba en memoria unos 20 productos. Ahora la búsqueda, el filtro y el orden corren en SQL, la lista se carga por páginas y la búsqueda espera 300 ms de pausa al tipear.
+- **Lista y detalle lado a lado, solo donde entran.** Elegí el layout list-detail de Material porque un detalle a pantalla completa desperdicia una tablet. En un celular en horizontal no entraba ni una tarjeta, así que una ventana de menos de 480 dp de alto muestra un panel por vez, y el detalle pone la foto al lado del texto.
 - **Cache de Gradle `basic`.** El cache por defecto de setup-gradle es propietario y usarlo implica aceptar los términos de uso de Gradle. Elegí `basic`, que es MIT, aunque arranca de cero cuando cambia un archivo de build.
 
 ## Qué haría distinto
 
 No mergear sin ver el resultado del review. El PR #1 lo mergeé creyendo que `/review-pr` ya se había corrido, y no fue así.
+
+Revisaría con más desconfianza las partes del plan que dependen del comportamiento de una librería, como los tests de Compose y la accesibilidad: fueron las que más se desviaron al ejecutarlo. Y mediría el rendimiento en un build release desde el primer día.
 
 Lo que no delegaría en un proyecto así: el merge, y comprobar lo que la AI dice que hizo. Los tres primeros errores de arriba fueron afirmaciones de Claude que di por buenas sin chequearlas.
