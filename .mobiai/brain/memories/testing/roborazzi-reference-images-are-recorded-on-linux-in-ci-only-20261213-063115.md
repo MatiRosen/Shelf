@@ -9,7 +9,7 @@
 - verified: 2026-12-13
 
 - Committed reference PNGs come from `ubuntu-latest`. A CI job records them on demand (`recordRoborazziDebug`) and commits them to the branch.
-- CI verifies on every push (`verifyRoborazziDebug`) with a small tolerance for antialiasing: `SimpleImageComparator(maxDistance = 0.007F, hShift = 1, vShift = 1)` and `changeThreshold = 0F`.
+- CI verifies on every PR (`./gradlew testDebugUnitTest -Proborazzi.test.verify=true` in `ci.yml`) with a small tolerance for antialiasing: `SimpleImageComparator(maxDistance = 0.007F, hShift = 1, vShift = 1)` and `changeThreshold = 0F`.
 - On Windows, screenshot tests run in compare mode for local review only. Images recorded on Windows are never committed.
 
 Why: Robolectric's native graphics render text differently on each OS (see the knowledge note), so images recorded on Windows fail on Linux. The Roborazzi FAQ recommends recording and verifying on CI.
