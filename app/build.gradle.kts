@@ -10,6 +10,15 @@ plugins {
   alias(libs.plugins.roborazzi)
 }
 
+// Release signing comes from environment variables, which release.yml sets from repository secrets. With none of
+// them set, assembleRelease builds an unsigned APK. Never commit a keystore.
+val releaseSigning = listOf("SHELF_KEYSTORE_PATH", "SHELF_KEYSTORE_PASSWORD", "SHELF_KEY_ALIAS", "SHELF_KEY_PASSWORD")
+  .associateWith { providers.environmentVariable(it).orNull.orEmpty() }
+val missingReleaseSigning = releaseSigning.filterValues(String::isBlank).keys
+check(missingReleaseSigning.isEmpty() || missingReleaseSigning == releaseSigning.keys) {
+  "Release signing needs all of ${releaseSigning.keys} or none of them. Missing: $missingReleaseSigning"
+}
+
 android {
   namespace = "com.rosenlabs.shelf"
   compileSdk {
@@ -23,10 +32,22 @@ android {
     versionName = "1.0"
   }
 
+  signingConfigs {
+    if (missingReleaseSigning.isEmpty()) {
+      create("release") {
+        storeFile = file(releaseSigning.getValue("SHELF_KEYSTORE_PATH"))
+        storePassword = releaseSigning.getValue("SHELF_KEYSTORE_PASSWORD")
+        keyAlias = releaseSigning.getValue("SHELF_KEY_ALIAS")
+        keyPassword = releaseSigning.getValue("SHELF_KEY_PASSWORD")
+      }
+    }
+  }
+
   buildTypes {
     release {
       isMinifyEnabled = false
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+      signingConfig = signingConfigs.findByName("release")
     }
   }
   compileOptions {

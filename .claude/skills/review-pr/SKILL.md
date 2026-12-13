@@ -32,6 +32,9 @@ Read every changed file in full, not only the diff hunks. A rule can break outsi
 
 Report the real result. Never claim tests pass without running them in this session.
 
+**Check the PR's CI run** with `gh pr checks <n>`. A red run is a finding even when the local build passes: read it
+with `gh run view <id> --log-failed`. With no PR yet, say that CI has not run.
+
 ## 3. The checklist
 
 For each item, answer pass, fail (with file:line) or not applicable.
