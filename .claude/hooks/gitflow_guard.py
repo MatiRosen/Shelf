@@ -10,7 +10,7 @@ import re
 import shlex
 import sys
 from pathlib import Path
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import hook_io  # noqa: E402
@@ -36,6 +36,10 @@ HEREDOC_START = re.compile(r"<<-?\s*['\"]?(\w+)['\"]?")
 # An unquoted run of these characters is a shell operator: a redirection (`>`, `2>&1`, `<<'EOF'`) when it has `<` or
 # `>`, otherwise the end of a command (`&&`, `;`, `|`, a newline, or the `)` or backtick that closes a substitution).
 SHELL_OPERATOR_CHARS = "();<>|&`\n"
+# Short options of `git commit` that take no value, so other options can follow them in the same word (`-am`, `-qsm`).
+# Any other letter takes the rest of the word as its value, or the next word when it is last. That includes `-S` and
+# `-u`: their value is optional and has to be glued to them, so `-Sm "x"` signs with the key id "m" and gives no message.
+COMMIT_FLAGS_WITHOUT_VALUE = set("aeinopqsvz")
 # Options of `git push` whose value is the next word, so that word is neither the remote nor a refspec.
 PUSH_OPTIONS_WITH_VALUE = {"-o", "--push-option", "--repo", "--receive-pack", "--exec"}
 # A quoted string right after these runs as a command, so its content is checked instead of masked.
@@ -189,26 +193,40 @@ def command_words(text: str) -> List[str]:
     return []
 
 
+def short_option_with_value(word: str) -> Tuple[str, str]:
+    """For a word of `git commit` short options (`-m`, `-am`, `-qmfix: x`, `-F-`), the first option in it that takes a
+    value and the rest of the word after that option, which is the value when it is not empty. ("", "") when every
+    option in the word is a flag."""
+    for position in range(1, len(word)):
+        if word[position] not in COMMIT_FLAGS_WITHOUT_VALUE:
+            return word[position], word[position + 1:]
+    return "", ""
+
+
 def commit_subject(command: str, commit_start: int) -> Optional[str]:
     """Extracts the subject of the message passed to the `git commit` that starts at commit_start.
 
-    Handles `-m "..."`, `-m "$(cat <<'EOF' ... EOF)"`, `--message=...` and `-F -` with a heredoc. Returns None when the
-    message comes from an editor or a file, so it cannot be checked here.
+    Handles `-m "..."`, `-am "..."`, `-m "$(cat <<'EOF' ... EOF)"`, `--message=...` and `-F -` with a heredoc. Returns
+    None when the message comes from an editor or a file, so it cannot be checked here.
     """
     segment = command[commit_start:]
     tokens = command_words(segment)
     for index, token in enumerate(tokens):
+        following = tokens[index + 1] if index + 1 < len(tokens) else None
         message = None
-        if token in ("-m", "--message") and index + 1 < len(tokens):
-            message = tokens[index + 1]
+        if token == "--message":
+            message = following
         elif token.startswith("--message="):
             message = token[len("--message="):]
-        elif token.startswith("-m") and len(token) > 2 and not token.startswith("--"):
-            message = token[2:]
-        elif token in ("-F", "--file") and index + 1 < len(tokens) and tokens[index + 1] == "-":
+        elif token == "--file=-" or (token == "--file" and following == "-"):
             return first_line_after_heredoc(segment)
-        elif token in ("-F-", "--file=-"):
-            return first_line_after_heredoc(segment)
+        elif token.startswith("-") and not token.startswith("--"):
+            option, glued_value = short_option_with_value(token)
+            value = glued_value or following
+            if option == "m":
+                message = value
+            elif option == "F" and value == "-":
+                return first_line_after_heredoc(segment)
         if message is not None:
             from_heredoc = first_line_after_heredoc(message)
             if from_heredoc is not None:

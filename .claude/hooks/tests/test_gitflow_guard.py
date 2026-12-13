@@ -80,6 +80,24 @@ class CommitSubjectTest(unittest.TestCase):
         command = "git commit -q -F - <<'EOF'\ntest: cover the mapper\n\nBody\nEOF"
         self.assertEqual("test: cover the mapper", self.subject(command))
 
+    def test_reads_dash_m_at_the_end_of_combined_short_options(self):
+        for command in (
+            'git commit -am "feat: x"',
+            'git commit -qm "feat: x"',
+            'git commit -a -svm "feat: x"',
+            "git commit -amfeat:' x'",
+            'git commit -mfeat:" x"',
+            'git commit -uno -m "feat: x"',
+        ):
+            with self.subTest(command=command):
+                self.assertEqual("feat: x", self.subject(command))
+
+    def test_an_option_with_a_value_takes_the_rest_of_the_word(self):
+        # -S and -u take an optional value glued to them: `-Sm` signs with the key id "m", the message is not given.
+        for command in ('git commit -Sm "feat: x"', 'git commit -um "feat: x"', 'git commit -C HEAD -tm "feat: x"'):
+            with self.subTest(command=command):
+                self.assertIsNone(self.subject(command))
+
     def test_returns_none_when_the_message_comes_from_an_editor(self):
         self.assertIsNone(self.subject("git commit --amend --no-edit"))
 
@@ -128,6 +146,12 @@ class CheckTest(unittest.TestCase):
     def test_blocks_bad_subjects_on_feature_branches(self):
         problem = gitflow_guard.check('git commit -m "update stuff"', make_repo("feature/x"))
         self.assertIn("Conventional Commits", problem)
+
+    def test_blocks_bad_subjects_given_with_combined_short_options(self):
+        repo = make_repo("feature/x")
+        for command in ('git commit -am "update stuff"', 'git commit -qm "update stuff"'):
+            with self.subTest(command=command):
+                self.assertIn("Conventional Commits", gitflow_guard.check(command, repo))
 
     def test_honors_dash_c_directory(self):
         repo = make_repo("develop")
