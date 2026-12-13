@@ -1,0 +1,63 @@
+package com.rosenlabs.shelf.feature.exchangerate.data
+
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.cash.turbine.test
+import com.rosenlabs.shelf.ShelfDatabase
+import com.rosenlabs.shelf.core.domain.DataError
+import com.rosenlabs.shelf.core.domain.DataResult
+import com.rosenlabs.shelf.feature.exchangerate.domain.ExchangeRate
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.IOException
+import java.math.BigDecimal
+import kotlin.time.Instant
+
+@RunWith(AndroidJUnit4::class)
+class OfflineFirstExchangeRateRepositoryTest {
+
+    private val api = InMemoryComparaDolarApi()
+    private lateinit var database: ShelfDatabase
+    private lateinit var repository: OfflineFirstExchangeRateRepository
+
+    @Before
+    fun setUp() {
+        database = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), ShelfDatabase::class.java)
+            .build()
+        repository = OfflineFirstExchangeRateRepository(api, database.exchangeRateDao())
+    }
+
+    @After
+    fun tearDown() {
+        database.close()
+    }
+
+    @Test
+    fun `fetching maps every quote`() = runTest {
+        val dto = DollarQuoteDto(slug = "balanz", prettyName = "Balanz", ask = 1641.0, url = "https://balanz.com")
+        api.quotes = listOf(dto)
+
+        assertEquals(DataResult.Success(listOf(dto.toDomain())), repository.fetchQuotes())
+    }
+
+    @Test
+    fun `a fetch without connection is a domain error`() = runTest {
+        api.failure = IOException("offline")
+
+        assertEquals(DataResult.Failure(DataError.NO_CONNECTION), repository.fetchQuotes())
+    }
+
+    @Test
+    fun `a saved rate is observed`() = runTest {
+        val rate = ExchangeRate.Live(BigDecimal("1641"), "Balanz", Instant.parse("2026-12-13T06:00:00Z"))
+
+        repository.save(rate)
+
+        repository.observeLatest().test { assertEquals(rate, awaitItem()) }
+    }
+}
