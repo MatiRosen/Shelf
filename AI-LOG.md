@@ -19,7 +19,7 @@ Cómo usé inteligencia artificial para construir Shelf.
 | Herramientas de calidad: Konsist, Robolectric, Hilt, detekt y Kover | Claude Code y la skill de planificación de MobiAI | Un plan paso a paso, y después ejecutarlo | Acepté el plan. Pregunté si convenía ejecutarlo con subagentes; me recomendó hacerlo en la misma sesión y lo acepté | Las tareas tocaban los mismos archivos de build y dependían una de otra: paralelizarlas daba conflictos sin ganar tiempo |
 | Revisar los PRs | `/review-pr` en una sesión aparte | Revisar cada PR en una sesión que no escribió el código | Acepté los hallazgos y los arreglé antes de seguir | La sesión que escribe el código tiende a confirmar lo que hizo. La sesión aparte encontró agujeros en los hooks (PR #1) y cuatro huecos en las reglas de arquitectura y cobertura (PR #2) |
 | Endurecer los hooks | Subagente de Claude Code | Arreglar los hallazgos del review del PR #1, con tests primero, mientras yo revisaba el PR #2 | Lo acepté después de que la sesión principal revisara el diff y probara 20 comandos de uso diario | Era trabajo independiente, en otra copia del repo. Además encontró agujeros que el review no había visto |
-| Protección de ramas en GitHub | Claude Code | Claude propuso exigir un PR para mergear a `main` y `develop` | La descarté | Solo yo pusheo a este repo: de afuera pueden abrir un PR desde un fork, pero no pushear ni mergear. Para mis errores o los de Claude alcanza con el hook |
+| Protección de ramas en GitHub | Claude Code | Claude propuso exigir un PR para mergear a `main` y `develop` | Primero la descarté. Después, con el CI andando, activé un ruleset: PR obligatorio, solo merge commit, CI en verde, sin force push ni borrado | Al principio me alcanzaba con el hook, porque solo yo pusheo. Lo cambié porque el hook solo frena lo que corre Claude en mi máquina, y el ruleset además impide mergear con el CI en rojo |
 
 ## Cuando la AI se equivocó
 
@@ -29,13 +29,15 @@ Cómo usé inteligencia artificial para construir Shelf.
 - un `--tags` en cualquier parte de la línea;
 - comandos dentro de `$(...)`.
 
-Como el repo no tiene protección de ramas, el hook era la única barrera. Lo arreglamos en el PR #3, con un test que fallaba antes de cada arreglo, y pasamos de 53 a 76 tests. Aprendí que muchos tests no alcanzan: cubrían los casos que se le ocurrieron a Claude, no los que buscan romper el hook.
+Como el repo todavía no tenía protección de ramas, el hook era la única barrera. Lo arreglamos en el PR #3, con un test que fallaba antes de cada arreglo, y pasamos de 53 a 76 tests. Aprendí que muchos tests no alcanzan: cubrían los casos que se le ocurrieron a Claude, no los que buscan romper el hook.
 
 **El test de arquitectura no hacía lo que Claude dijo.** Claude me explicó que, a diferencia del hook, el test de Konsist detectaba los nombres completos usados sin import, como `android.os.SystemClock` escrito entero en `domain`. El test que escribió miraba solo los imports. Lo encontró `/review-pr`, y lo confirmé con un archivo de prueba en `domain` que pasaba el test. Ahora el test lee también los nombres completos. Un segundo review encontró el mismo hueco dentro de los templates de string, y también se cerró. Aprendí que cuando la AI dice qué hace un test, lo verifico con un caso que debería fallar. Un test que nunca vi fallar no prueba nada.
 
 **Kover excluía código nuestro.** El plan de Claude decía "si falta cobertura, agregá tests; no excluyas". Aun así, la configuración que escribió excluía los módulos de Hilt (`@dagger.Module`) con el comentario "código generado", y esos módulos los escribimos nosotros. Lo encontró el segundo review del PR #2 y sacamos la exclusión. Aprendí a leer la configuración además del plan: el plan decía lo correcto y el código hacía otra cosa. Cada exclusión de cobertura se revisa una por una.
 
 **Probé los scripts del CI en un entorno distinto al real.** Claude probó los scripts de `release.yml` en mi máquina con una opción de bash (`pipefail`) que en GitHub no estaba activada. Las pruebas pasaban, pero en GitHub un error en medio de un comando iba a mostrar un mensaje engañoso. Lo encontró un subagente revisor y ahora los workflows activan esa opción. Aprendí que una prueba local vale lo que se parezca al entorno real.
+
+**Claude respondió mirando una copia vieja del repo.** Le pregunté qué reglas activar en el ruleset y me dijo que no exigiera el check de CI porque no había CI. Había mirado mi `develop` local, que no tenía los últimos merges: en GitHub el CI ya estaba mergeado (PR #5). Lo notó al revisar el ruleset, corrigió la recomendación y agregó el check por la API. Aprendí que antes de preguntar por el estado del repo hay que traer los cambios de GitHub.
 
 ## Decisiones mías
 
