@@ -159,6 +159,23 @@ class CatalogViewModelTest {
     }
 
     @Test
+    fun `retrying from the error shows no snackbar while the retry runs`() = runTest {
+        products.refreshResult = DataResult.Failure(DataError.NO_CONNECTION)
+        val viewModel = viewModel()
+
+        viewModel.uiState.test {
+            assertEquals(CatalogBody.Error(DataError.NO_CONNECTION), expectMostRecentItem().body)
+            products.refreshGate = CompletableDeferred()
+
+            viewModel.onAction(CatalogAction.Refresh)
+            val retrying = expectMostRecentItem()
+
+            assertEquals(CatalogBody.Loading, retrying.body)
+            assertNull(retrying.refreshError)
+        }
+    }
+
+    @Test
     fun `with products cached, a failed refresh keeps them and reports the error once`() = runTest {
         products.products.value = listOf(backpack)
         products.refreshResult = DataResult.Failure(DataError.NO_CONNECTION)

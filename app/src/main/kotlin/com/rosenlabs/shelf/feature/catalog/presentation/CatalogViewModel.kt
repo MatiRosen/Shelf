@@ -87,7 +87,8 @@ class CatalogViewModel @Inject constructor(
 
     private fun refresh() {
         if (refreshState.value.isRefreshing) return
-        refreshState.update { it.copy(isRefreshing = true) }
+        // A new attempt makes the last error stale: it must not show while the retry runs.
+        refreshState.update { it.copy(isRefreshing = true, errorToShow = null) }
         viewModelScope.launch {
             val result = refreshCatalog()
             refreshState.value = RefreshState(isRefreshing = false, lastResult = result, errorToShow = result.error)
