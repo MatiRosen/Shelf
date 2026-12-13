@@ -28,4 +28,20 @@ class ArchitectureTest {
 
         assertEquals(emptyList<String>(), violations)
     }
+
+    @Test
+    fun `classes follow the naming rules`() {
+        val violations = Konsist.scopeFromProduction().classes().flatMap { declaration ->
+            val publicFunctions = declaration.functions(includeNested = false).filter { it.hasPublicOrDefaultModifier }
+            val facts = NamingRules.ClassFacts(
+                packageName = declaration.packagee?.name.orEmpty(),
+                name = declaration.name,
+                publicFunctions = publicFunctions.map { it.name },
+                hasOperatorInvoke = publicFunctions.any { it.name == "invoke" && it.hasOperatorModifier },
+            )
+            NamingRules.violations(facts).map { "${declaration.name}: $it" }
+        }
+
+        assertEquals(emptyList<String>(), violations)
+    }
 }
