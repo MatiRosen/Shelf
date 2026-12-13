@@ -34,8 +34,8 @@ GIT_OPTION = (
 GIT_SUBCOMMAND = re.compile(r"\bgit(?P<options>(?:\s+" + GIT_OPTION + r")*)\s+(?P<sub>commit|push)\b")
 HEREDOC_START = re.compile(r"<<-?\s*['\"]?(\w+)['\"]?")
 # An unquoted run of these characters is a shell operator: a redirection (`>`, `2>&1`, `<<'EOF'`) when it has `<` or
-# `>`, otherwise the end of a command (`&&`, `;`, `|`, `)`, a newline).
-SHELL_OPERATOR_CHARS = "();<>|&\n"
+# `>`, otherwise the end of a command (`&&`, `;`, `|`, a newline, or the `)` or backtick that closes a substitution).
+SHELL_OPERATOR_CHARS = "();<>|&`\n"
 # Options of `git push` whose value is the next word, so that word is neither the remote nor a refspec.
 PUSH_OPTIONS_WITH_VALUE = {"-o", "--push-option", "--repo", "--receive-pack", "--exec"}
 # A quoted string right after these runs as a command, so its content is checked instead of masked.
@@ -70,11 +70,12 @@ def first_line_after_heredoc(text: str) -> Optional[str]:
 
 
 def mask_literals(command: str) -> str:
-    """Blanks out quoted strings and heredoc bodies, keeping the length and the newlines.
+    """Blanks out quoted text and heredoc bodies, keeping the length and the newlines.
 
     A commit message or a PR body can mention `git push origin main`; only the commands themselves must be checked.
-    Strings run as commands (`bash -c "..."`, `eval "..."`) are masked recursively instead, so what they run is still
-    checked. Positions in the masked text match positions in the original, so parsing still reads the original.
+    What the shell runs is kept, so it is still checked: command substitutions (`$(...)` and backticks, also inside
+    double quotes) and strings run as commands (`bash -c "..."`, `eval "..."`), which are masked recursively.
+    Positions in the masked text match positions in the original, so parsing still reads the original.
     """
     chars = list(command)
     length = len(command)
@@ -84,50 +85,80 @@ def mask_literals(command: str) -> str:
             if chars[k] != "\n":
                 chars[k] = " "
 
-    i = 0
-    while i < length:
-        char = command[i]
-        if char == "\\":
-            i += 2
-            continue
-        if char in ("'", '"'):
-            j = i + 1
-            while j < length and command[j] != char:
-                j += 2 if char == '"' and command[j] == "\\" else 1
-            if SHELL_WRAPPER_BEFORE.search(command, 0, i):
-                chars[i + 1:min(j, length)] = mask_literals(command[i + 1:min(j, length)])
+    def heredoc_body(heredoc: "re.Match[str]") -> int:
+        """Blanks the body of the heredoc that heredoc opens; returns the position of its closing line."""
+        body_start = command.find("\n", heredoc.end())
+        if body_start == -1:
+            return heredoc.end()
+        end = length
+        position = body_start + 1
+        while position < length:
+            line_end = command.find("\n", position)
+            line_end = length if line_end == -1 else line_end
+            if command[position:line_end].strip() == heredoc.group(1):
+                end = position
+                break
+            position = line_end + 1
+        blank(body_start + 1, end)
+        return end
+
+    def double_quoted(i: int) -> int:
+        """Blanks the text of the double-quoted string whose content starts at i, but not the command substitutions
+        in it, which run. Returns the position of the closing quote."""
+        while i < length and command[i] != '"':
+            if command[i] == "\\":
+                blank(i, i + 2)
+                i += 2
+            elif command.startswith("$(", i):
+                i = code(i + 2, ")") + 1
+            elif command[i] == "`":
+                i = code(i + 1, "`") + 1
             else:
-                blank(i + 1, j)
-            i = j + 1
-            continue
-        if command.startswith("<<<", i):  # a here-string, not a heredoc: the quoted word after it is masked above
-            i += 3
-            continue
-        heredoc = HEREDOC_START.match(command, i)
-        if heredoc:
-            body_start = command.find("\n", heredoc.end())
-            if body_start == -1:
-                i = heredoc.end()
-                continue
-            end = length
-            position = body_start + 1
-            while position < length:
-                line_end = command.find("\n", position)
-                line_end = length if line_end == -1 else line_end
-                if command[position:line_end].strip() == heredoc.group(1):
-                    end = position
-                    break
-                position = line_end + 1
-            blank(body_start + 1, end)
-            i = end
-            continue
-        i += 1
+                blank(i, i + 1)
+                i += 1
+        return i
+
+    def code(i: int, closer: str = "") -> int:
+        """Masks the literals in the shell code from i up to closer (the `)` of a `$(`, or a backtick), or to the end
+        when there is no closer. Returns the position of closer, or the length of the command."""
+        depth = 0  # parentheses opened inside a `$(...)`, such as a subshell
+        while i < length:
+            char = command[i]
+            if char == "\\":
+                i += 2
+            elif char == closer and depth == 0:
+                return i
+            elif char in ("'", '"'):
+                if char == '"':
+                    end = double_quoted(i + 1)
+                else:
+                    end = command.find("'", i + 1)
+                    end = length if end == -1 else end
+                if SHELL_WRAPPER_BEFORE.search(command, 0, i):
+                    chars[i + 1:end] = mask_literals(command[i + 1:end])
+                elif char == "'":
+                    blank(i + 1, end)
+                i = end + 1
+            elif command.startswith("$(", i):
+                i = code(i + 2, ")") + 1
+            elif char == "`":
+                i = code(i + 1, "`") + 1
+            elif command.startswith("<<<", i):  # a here-string, not a heredoc: the quoted word after it is masked
+                i += 3
+            elif HEREDOC_START.match(command, i):
+                i = heredoc_body(HEREDOC_START.match(command, i))
+            else:
+                depth += {"(": 1, ")": -1}.get(char, 0)
+                i += 1
+        return length
+
+    code(0)
     return "".join(chars)
 
 
 def command_words(text: str) -> List[str]:
     """The words of the shell command at the start of text, up to where that command ends: `&&`, `;`, `|`, a newline,
-    or the `)` that closes a subshell around it. Redirections (`2>&1`, `> push.log`) are left out.
+    or the `)` or backtick that closes a substitution around it. Redirections (`2>&1`, `> push.log`) are left out.
 
     A command nested in `bash -c "..."` ends with the wrapper's closing quote, which leaves the quotes unbalanced: then
     the text up to that last quote is read instead.

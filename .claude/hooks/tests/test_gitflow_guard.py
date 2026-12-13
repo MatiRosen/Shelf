@@ -219,6 +219,29 @@ class CheckTest(unittest.TestCase):
                 self.assertIn("Do not push to", gitflow_guard.check(command, make_repo("feature/x")))
         self.assertIn("Do not commit on `main`", gitflow_guard.check("bash -lc 'git commit --amend --no-edit'", make_repo("main")))
 
+    def test_checks_commands_run_by_command_substitutions(self):
+        repo = make_repo("develop")
+        for command in (
+            'out="$(git push origin develop)"',
+            'out="`git push origin develop`"',
+            "out=`git push origin develop`",
+            'echo "pushed: $(git push 2>&1)" && echo done',
+            'echo "$(echo "$(git push origin develop)")"',
+            'echo "$(cd app && git commit -m "feat: x")"',
+        ):
+            with self.subTest(command=command):
+                self.assertIn("develop", gitflow_guard.check(command, repo))
+
+    def test_still_ignores_the_text_around_and_inside_substitutions(self):
+        repo = make_repo("feature/x")
+        for command in (
+            "git commit -m \"$(cat <<'EOF'\nfeat(cart): add totals :)\n\nNever git push origin main.\nEOF\n)\"",
+            "gh pr create --title \"feat: x\" --body \"$(cat <<'EOF'\nDo not git push origin develop) by hand.\nEOF\n)\"",
+            'echo "$(date): do not git push origin main" \'nor `git push origin develop`\'',
+        ):
+            with self.subTest(command=command):
+                self.assertIsNone(gitflow_guard.check(command, repo))
+
     def test_a_here_string_does_not_hide_the_commands_after_it(self):
         command = 'grep -c x <<< "hello world"\ngit push origin main'
         self.assertIn("Do not push to `main`", gitflow_guard.check(command, make_repo("feature/x")))
