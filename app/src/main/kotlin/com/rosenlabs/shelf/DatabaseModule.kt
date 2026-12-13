@@ -3,6 +3,7 @@ package com.rosenlabs.shelf
 import android.content.Context
 import androidx.room.Room
 import com.rosenlabs.shelf.feature.catalog.data.CatalogDatabase
+import com.rosenlabs.shelf.feature.catalog.data.MIGRATION_1_2
 import com.rosenlabs.shelf.feature.exchangerate.data.ExchangeRateDatabase
 import dagger.Binds
 import dagger.Module
@@ -30,6 +31,8 @@ abstract class DatabaseModule {
         @Provides
         @Singleton
         fun database(@ApplicationContext context: Context): ShelfDatabase =
-            Room.databaseBuilder(context, ShelfDatabase::class.java, DATABASE_NAME).build()
+            Room.databaseBuilder(context, ShelfDatabase::class.java, DATABASE_NAME)
+                .addMigrations(MIGRATION_1_2)
+                .build()
     }
 }

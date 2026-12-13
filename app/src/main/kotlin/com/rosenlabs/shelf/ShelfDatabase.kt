@@ -15,7 +15,7 @@ import com.rosenlabs.shelf.feature.exchangerate.data.ExchangeRateEntity
  * The app's one Room database. It lives in the app shell because it lists every feature's entities, and `core` must
  * not import features. Each feature sees only its own interface (see the database decision in the Brain).
  */
-@Database(entities = [ProductEntity::class, ExchangeRateEntity::class], version = 1, exportSchema = true)
+@Database(entities = [ProductEntity::class, ExchangeRateEntity::class], version = 2, exportSchema = true)
 @TypeConverters(DatabaseConverters::class)
 abstract class ShelfDatabase : RoomDatabase(), CatalogDatabase, ExchangeRateDatabase {
     abstract override fun productDao(): ProductDao

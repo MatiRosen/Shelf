@@ -18,6 +18,8 @@ class ProductEntityMappersTest {
             description = "A bag",
             category = "men's clothing",
             priceUsd = BigDecimal("109.95"),
+            priceUsdCents = 10995,
+            searchTitle = "backpack",
             imageUrl = "https://fakestoreapi.com/img/1.png",
             ratingRate = 3.9,
             ratingCount = 120,

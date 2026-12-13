@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
 import com.rosenlabs.shelf.ShelfDatabase
+import com.rosenlabs.shelf.feature.catalog.domain.toSearchKey
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -20,12 +21,19 @@ class ProductDaoTest {
     private lateinit var database: ShelfDatabase
     private lateinit var dao: ProductDao
 
-    private fun entity(id: Int, title: String = "Product $id", price: String = "109.95") = ProductEntity(
+    private fun entity(
+        id: Int,
+        title: String = "Product $id",
+        price: String = "109.95",
+        category: String = "electronics",
+    ) = ProductEntity(
         id = id,
         title = title,
         description = "Description",
-        category = "electronics",
+        category = category,
         priceUsd = BigDecimal(price),
+        priceUsdCents = BigDecimal(price).toCents(),
+        searchTitle = title.toSearchKey(),
         imageUrl = "https://fakestoreapi.com/img/$id.png",
         ratingRate = 3.9,
         ratingCount = 120,

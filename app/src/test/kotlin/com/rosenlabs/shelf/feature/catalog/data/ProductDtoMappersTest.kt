@@ -37,14 +37,16 @@ class ProductDtoMappersTest {
 
         assertEquals(
             ProductEntity(
-                1,
-                "Backpack",
-                "A bag",
-                "men's clothing",
-                BigDecimal("109.95"),
-                "https://fakestoreapi.com/img/1.png",
-                3.9,
-                120,
+                id = 1,
+                title = "Backpack",
+                description = "A bag",
+                category = "men's clothing",
+                priceUsd = BigDecimal("109.95"),
+                priceUsdCents = 10995,
+                searchTitle = "backpack",
+                imageUrl = "https://fakestoreapi.com/img/1.png",
+                ratingRate = 3.9,
+                ratingCount = 120,
             ),
             dto.toEntity(),
         )
@@ -61,6 +63,20 @@ class ProductDtoMappersTest {
         )
 
         assertEquals("Mens Casual Premium Slim Fit T-Shirts", dto.toEntity().title)
+    }
+
+    @Test
+    fun `the entity keeps the title's search key and the price in cents, rounded half up`() {
+        val dto = ProductDto(
+            id = 1,
+            title = " Café Backpack ",
+            price = 0.125,
+            category = "men's clothing",
+            image = "https://x/1.png",
+        )
+
+        assertEquals("cafe backpack", dto.toEntity().searchTitle)
+        assertEquals(13L, dto.toEntity().priceUsdCents)
     }
 
     @Test
