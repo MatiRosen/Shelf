@@ -3,17 +3,21 @@ package com.rosenlabs.shelf.feature.catalog.presentation
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.rosenlabs.shelf.core.designsystem.theme.ShelfTheme
 import com.rosenlabs.shelf.core.testing.FakeImagesRule
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 import java.util.Locale
 
 @RunWith(AndroidJUnit4::class)
@@ -42,6 +46,29 @@ class ProductDetailScreenTest {
         compose.onNodeWithTag(ProductDetailTestTags.PRICE).assertTextEquals("ARS 180,427.95")
         compose.onNodeWithTag(ProductDetailTestTags.CATEGORY).assertTextEquals("Men's clothing")
         compose.onNodeWithTag(ProductDetailTestTags.DESCRIPTION).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = RobolectricDeviceQualifiers.Pixel7)
+    fun `on a phone in landscape the photo sits beside the text, and the price shows without scrolling`() {
+        RuntimeEnvironment.setQualifiers("+land")
+        show(CatalogPreviewData.detail(Locale.US))
+
+        val photo = compose.onNodeWithTag(ProductDetailTestTags.PHOTO).getBoundsInRoot()
+        val price = compose.onNodeWithTag(ProductDetailTestTags.PRICE).assertIsDisplayed().getBoundsInRoot()
+
+        assertTrue("the price starts after the photo", price.left >= photo.right)
+    }
+
+    @Test
+    @Config(qualifiers = RobolectricDeviceQualifiers.Pixel7)
+    fun `on a phone in portrait the photo sits above the title`() {
+        show(CatalogPreviewData.detail(Locale.US))
+
+        val photo = compose.onNodeWithTag(ProductDetailTestTags.PHOTO).getBoundsInRoot()
+        val title = compose.onNodeWithTag(ProductDetailTestTags.TITLE).getBoundsInRoot()
+
+        assertTrue("the title starts below the photo", title.top >= photo.bottom)
     }
 
     @Test

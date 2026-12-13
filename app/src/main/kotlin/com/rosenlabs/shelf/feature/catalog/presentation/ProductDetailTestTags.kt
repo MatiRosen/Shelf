@@ -8,6 +8,7 @@ object ProductDetailTestTags {
     const val NOT_FOUND = "product_detail_not_found"
     const val NOTHING_SELECTED = "product_detail_nothing_selected"
     const val CONTENT = "product_detail_content"
+    const val PHOTO = "product_detail_photo"
     const val TITLE = "product_detail_title"
     const val PRICE = "product_detail_price"
     const val CATEGORY = "product_detail_category"

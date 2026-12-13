@@ -51,6 +51,15 @@ class CatalogExtrasScreenshotTest {
     }
 
     @Test
+    @Config(qualifiers = "+land")
+    fun detailInLandscapePutsThePhotoBesideTheText() {
+        compose.setContent {
+            ShelfTheme { ProductDetailScreen(CatalogPreviewData.detail(theme.locale), showBack = true, onBack = {}) }
+        }
+        compose.captureScreen("product_detail_phone_landscape_${theme.suffix}")
+    }
+
+    @Test
     fun catalogListAtDoubleFontSize() {
         RuntimeEnvironment.setFontScale(2f)
         compose.setContent {

@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,6 +19,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,6 +35,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import androidx.window.core.layout.WindowSizeClass.Companion.HEIGHT_DP_MEDIUM_LOWER_BOUND
+import androidx.window.core.layout.WindowSizeClass.Companion.WIDTH_DP_MEDIUM_LOWER_BOUND
 import coil3.compose.AsyncImage
 import com.rosenlabs.shelf.R
 import com.rosenlabs.shelf.core.designsystem.theme.ShelfTheme
@@ -85,28 +89,66 @@ fun ProductDetailScreen(
     }
 }
 
+/**
+ * The photo above the text, all scrolling together; on a phone in landscape ([isWideButShort]) the photo sits on the
+ * left and the text scrolls beside it, so the title and the price show without scrolling.
+ */
 @Composable
 private fun ProductDetailContent(product: ProductDetail, modifier: Modifier = Modifier) {
-    Column(
+    if (isWideButShort()) {
+        Row(
+            modifier = modifier.padding(16.dp).testTag(ProductDetailTestTags.CONTENT),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            ProductPhoto(product.imageUrl, Modifier.weight(PHOTO_WIDTH_WEIGHT).fillMaxHeight())
+            ProductFacts(product, Modifier.weight(FACTS_WIDTH_WEIGHT).verticalScroll(rememberScrollState()))
+        }
+    } else {
+        Column(
+            modifier = modifier
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp)
+                .testTag(ProductDetailTestTags.CONTENT),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            ProductPhoto(product.imageUrl, Modifier.fillMaxWidth().height(280.dp))
+            ProductFacts(product)
+        }
+    }
+}
+
+/**
+ * A window at least 600 dp wide and under 480 dp tall: a phone in landscape. Stacked, its 280 dp photo leaves the
+ * title cut and the price below the fold. A small phone in portrait is short too, but narrow: it stays stacked.
+ */
+@Composable
+private fun isWideButShort(): Boolean {
+    val windowSizeClass = currentWindowAdaptiveInfoV2().windowSizeClass
+    return windowSizeClass.isWidthAtLeastBreakpoint(WIDTH_DP_MEDIUM_LOWER_BOUND) &&
+        !windowSizeClass.isHeightAtLeastBreakpoint(HEIGHT_DP_MEDIUM_LOWER_BOUND)
+}
+
+/** The product's photo on white, whole: FakeStore's photos have different shapes. Decorative for TalkBack. */
+@Composable
+private fun ProductPhoto(imageUrl: String, modifier: Modifier = Modifier) {
+    AsyncImage(
+        model = imageUrl,
+        contentDescription = null,
         modifier = modifier
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp)
-            .testTag(ProductDetailTestTags.CONTENT),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        AsyncImage(
-            model = product.imageUrl,
-            contentDescription = null,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(280.dp)
-                .clip(MaterialTheme.shapes.large)
-                .background(Color.White)
-                .padding(16.dp),
-            placeholder = painterResource(R.drawable.ic_image),
-            error = painterResource(R.drawable.ic_image),
-            contentScale = ContentScale.Fit,
-        )
+            .testTag(ProductDetailTestTags.PHOTO)
+            .clip(MaterialTheme.shapes.large)
+            .background(Color.White)
+            .padding(16.dp),
+        placeholder = painterResource(R.drawable.ic_image),
+        error = painterResource(R.drawable.ic_image),
+        contentScale = ContentScale.Fit,
+    )
+}
+
+/** Title, price, category, rating and description, one under the other. */
+@Composable
+private fun ProductFacts(product: ProductDetail, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
             text = product.title,
             modifier = Modifier.semantics { heading() }.testTag(ProductDetailTestTags.TITLE),
@@ -143,6 +185,10 @@ private fun ProductDetailContent(product: ProductDetail, modifier: Modifier = Mo
         )
     }
 }
+
+// Side by side, the photo takes two fifths of the width and the text the rest.
+private const val PHOTO_WIDTH_WEIGHT = 2f
+private const val FACTS_WIDTH_WEIGHT = 3f
 
 /** "★ 3.9 out of 5   120 ratings", read by TalkBack as one node. */
 @Composable
