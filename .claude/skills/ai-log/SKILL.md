@@ -25,6 +25,8 @@ Use this session and `git log` since the last `docs(ai-log)` commit. Look for:
 - a decision the user made, with the reason they gave;
 - a tool or skill that saved real work, or did not.
 
+If no candidate is worth an entry, tell the user there is nothing to add and stop. That is a normal outcome.
+
 ### 2. Draft in the user's voice
 
 Write in Spanish, first person, and keep it short: one or two sentences per cell.

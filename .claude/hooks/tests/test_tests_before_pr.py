@@ -1,4 +1,7 @@
+import json
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -7,15 +10,21 @@ import tests_before_pr  # noqa: E402
 
 
 class FakeRunner:
-    """Records the commands it gets and answers with the exit code configured for each one."""
+    """Records the commands it gets and answers with the exit code configured for each one.
 
-    def __init__(self, failing: str = "", output: str = ""):
+    `git status` answers with status, the porcelain output of the working tree; empty means clean.
+    """
+
+    def __init__(self, failing: str = "", output: str = "", status: str = ""):
         self.failing = failing
         self.output = output
+        self.status = status
         self.commands = []
 
     def __call__(self, command, cwd):
         self.commands.append(command)
+        if command[:2] == ["git", "status"]:
+            return 0, self.status
         if self.failing and self.failing in " ".join(command):
             return 1, self.output
         return 0, ""
@@ -67,6 +76,50 @@ class FirstFailureTest(unittest.TestCase):
         problem = tests_before_pr.first_failure("/repo", runner, "linux", "python3")
         self.assertIn("hook tests failed", problem)
         self.assertEqual(1, len(runner.commands))
+
+
+class UncommittedChangesTest(unittest.TestCase):
+    def test_returns_none_for_a_clean_working_tree(self):
+        self.assertIsNone(tests_before_pr.uncommitted_changes("/repo", FakeRunner()))
+
+    def test_lists_changed_and_untracked_files(self):
+        runner = FakeRunner(status=" M app/src/main/Cart.kt\nA  app/src/main/Total.kt\n?? notes.txt\n")
+        problem = tests_before_pr.uncommitted_changes("/repo", runner)
+        for file in ("app/src/main/Cart.kt", "app/src/main/Total.kt", "notes.txt", "Commit or remove"):
+            with self.subTest(file=file):
+                self.assertIn(file, problem)
+
+    def test_asks_git_for_untracked_files_whatever_the_config_says(self):
+        runner = FakeRunner()
+        tests_before_pr.uncommitted_changes("/repo", runner)
+        self.assertEqual(["git", "status", "--porcelain", "--untracked-files=normal"], runner.commands[0])
+
+    def test_lists_at_most_20_files(self):
+        status = "".join(f"?? file{n}.txt\n" for n in range(50))
+        problem = tests_before_pr.uncommitted_changes("/repo", FakeRunner(status=status))
+        self.assertIn("file19.txt", problem)
+        self.assertNotIn("file20.txt", problem)
+        self.assertIn("30 more", problem)
+
+    def test_ignores_git_warnings(self):
+        runner = FakeRunner(status="warning: in the working copy of 'a.kt', LF will be replaced by CRLF\n")
+        self.assertIsNone(tests_before_pr.uncommitted_changes("/repo", runner))
+
+
+class HookTest(unittest.TestCase):
+    def test_blocks_the_pr_before_any_check_while_the_working_tree_has_changes(self):
+        hook = Path(__file__).resolve().parents[1] / "tests_before_pr.py"
+        with tempfile.TemporaryDirectory() as repo:
+            subprocess.run(["git", "init", "-q", repo], check=True, capture_output=True)
+            Path(repo, "notes.txt").write_text("draft", encoding="utf-8")
+            payload = {"tool_name": "Bash", "tool_input": {"command": "gh pr create --fill"}, "cwd": repo}
+            result = subprocess.run(
+                [sys.executable, str(hook)], input=json.dumps(payload).encode("utf-8"), capture_output=True, timeout=120
+            )
+        message = result.stderr.decode("utf-8")
+        self.assertEqual(2, result.returncode, message)
+        self.assertIn("notes.txt", message)
+        self.assertNotIn("failed", message)
 
 
 if __name__ == "__main__":
