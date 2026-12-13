@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import com.rosenlabs.shelf.feature.catalog.data.CatalogDatabase
 import com.rosenlabs.shelf.feature.exchangerate.data.ExchangeRateDatabase
+import dagger.Binds
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -11,21 +12,24 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
-/** Provides the app's Room database and each feature's view of it. */
+/** Provides the app's Room database and binds each feature's view of it. */
 @Module
 @InstallIn(SingletonComponent::class)
-object DatabaseModule {
+abstract class DatabaseModule {
 
-    private const val DATABASE_NAME = "shelf.db"
+    @Binds
+    abstract fun catalogDatabase(database: ShelfDatabase): CatalogDatabase
 
-    @Provides
-    @Singleton
-    fun database(@ApplicationContext context: Context): ShelfDatabase =
-        Room.databaseBuilder(context, ShelfDatabase::class.java, DATABASE_NAME).build()
+    @Binds
+    abstract fun exchangeRateDatabase(database: ShelfDatabase): ExchangeRateDatabase
 
-    @Provides
-    fun catalogDatabase(database: ShelfDatabase): CatalogDatabase = database
+    companion object {
 
-    @Provides
-    fun exchangeRateDatabase(database: ShelfDatabase): ExchangeRateDatabase = database
+        private const val DATABASE_NAME = "shelf.db"
+
+        @Provides
+        @Singleton
+        fun database(@ApplicationContext context: Context): ShelfDatabase =
+            Room.databaseBuilder(context, ShelfDatabase::class.java, DATABASE_NAME).build()
+    }
 }
