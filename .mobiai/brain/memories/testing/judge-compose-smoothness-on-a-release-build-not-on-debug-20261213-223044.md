@@ -20,4 +20,6 @@ Raw frames (`adb exec-out screenrecord --output-format=raw-frames --size 304x676
 
 A system trace of the release build showed the app drawing in about 4 ms per frame. The frames after a tap still come late because the RenderThread waits for buffers (`dequeueBuffer`, `waitForBufferRelease`, jank type "SurfaceFlinger Stuffing") while this phone switches its refresh rate with each touch (60, 90 and 120 Hz). That part is the platform's, not the app's.
 
+The release build has run R8 since 101926b, with no keep rule of the app's own. On 2026-12-13 a walk through every catalog screen of that build on the phone (search, category, order, detail, two panes, process death, offline refresh) found no R8 breakage. CI builds only the debug variant, so R8 runs only on the release tag: after adding a library that uses reflection or serialization, install a release build and walk it through.
+
 So: measure and judge smoothness on a release build (signed with the debug key to install over the debug one), and compile it with `cmd package compile -m speed-profile -f` before measuring.
