@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 
+/** The catalog's products in memory, filtered and sorted in Kotlin the way Room does it in SQL. */
 class FakeProductRepository : ProductRepository {
 
     val products = MutableStateFlow<List<Product>>(emptyList())
@@ -15,8 +16,6 @@ class FakeProductRepository : ProductRepository {
     var refreshGate: CompletableDeferred<Unit>? = null
     var refreshCount = 0
         private set
-
-    override fun observeProducts(): Flow<List<Product>> = products
 
     override fun observeChanges(): Flow<Unit> = products.map { }
 
@@ -34,4 +33,25 @@ class FakeProductRepository : ProductRepository {
         refreshGate?.await()
         return refreshResult
     }
+}
+
+/**
+ * The products that match [query], in its order, as the app's SQL finds them: [ProductRepositoryContract] runs
+ * against both, so they agree.
+ */
+private fun List<Product>.matching(query: CatalogQuery): List<Product> {
+    val search = query.search.toSearchKey()
+    return filter { query.category == null || it.category == query.category }
+        .filter { search.isEmpty() || it.title.toSearchKey().contains(search) }
+        .sortedWith(query.sort.comparator())
+}
+
+/** Every distinct category of these products, sorted. */
+private fun List<Product>.categories(): List<String> = map { it.category }.distinct().sorted()
+
+private fun ProductSort.comparator(): Comparator<Product> = when (this) {
+    ProductSort.TITLE_ASCENDING -> compareBy<Product> { it.title.toSearchKey() }.thenBy { it.id }
+    ProductSort.TITLE_DESCENDING -> compareByDescending<Product> { it.title.toSearchKey() }.thenBy { it.id }
+    ProductSort.PRICE_ASCENDING -> compareBy<Product> { it.price.amount }.thenBy { it.id }
+    ProductSort.PRICE_DESCENDING -> compareByDescending<Product> { it.price.amount }.thenBy { it.id }
 }

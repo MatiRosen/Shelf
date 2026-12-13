@@ -10,9 +10,6 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 abstract class ProductDao {
 
-    @Query("SELECT * FROM products ORDER BY id")
-    abstract fun observeAll(): Flow<List<ProductEntity>>
-
     @Query("SELECT * FROM products WHERE id = :id")
     abstract fun observe(id: Int): Flow<ProductEntity?>
 

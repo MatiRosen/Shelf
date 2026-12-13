@@ -56,6 +56,13 @@ abstract class ProductRepositoryContract {
     }
 
     @Test
+    fun `the category filter keeps that category only`() = runTest {
+        val repository = repositoryWith(product(1, "Bag", "jewelery"), product(2, "Cap"), product(3, "Axe", "jewelery"))
+
+        assertEquals(listOf(3, 1), repository.ids(CatalogQuery(category = "jewelery")))
+    }
+
+    @Test
     fun `search and category combine`() = runTest {
         val repository = repositoryWith(
             product(1, "Gold Ring", "jewelery"),

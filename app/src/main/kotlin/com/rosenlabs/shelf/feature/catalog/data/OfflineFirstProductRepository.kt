@@ -31,9 +31,6 @@ class OfflineFirstProductRepository @Inject constructor(
     private val dao = database.productDao()
     private val search = database.productSearchDao()
 
-    override fun observeProducts(): Flow<List<Product>> =
-        dao.observeAll().map { entities -> entities.map { it.toDomain() } }
-
     override fun observeChanges(): Flow<Unit> = database.invalidationTracker.createFlow(ProductEntity.TABLE).map { }
 
     override suspend fun overview(query: CatalogQuery): CatalogOverview =

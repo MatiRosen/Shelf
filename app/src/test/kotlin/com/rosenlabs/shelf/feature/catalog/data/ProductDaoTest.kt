@@ -33,18 +33,12 @@ class ProductDaoTest {
     }
 
     @Test
-    fun `observes every product in id order`() = runTest {
-        dao.replaceAll(listOf(productEntity(2), productEntity(1)))
-
-        dao.observeAll().test { assertEquals(listOf(productEntity(1), productEntity(2)), awaitItem()) }
-    }
-
-    @Test
     fun `replacing removes the products the API no longer returns`() = runTest {
         dao.replaceAll(listOf(productEntity(1), productEntity(2)))
         dao.replaceAll(listOf(productEntity(2, title = "Renamed")))
 
-        dao.observeAll().test { assertEquals(listOf(productEntity(2, title = "Renamed")), awaitItem()) }
+        dao.observe(1).test { assertNull(awaitItem()) }
+        dao.observe(2).test { assertEquals(productEntity(2, title = "Renamed"), awaitItem()) }
     }
 
     @Test

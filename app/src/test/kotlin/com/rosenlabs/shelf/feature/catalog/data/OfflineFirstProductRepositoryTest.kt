@@ -10,6 +10,7 @@ import com.rosenlabs.shelf.core.domain.DataError
 import com.rosenlabs.shelf.core.domain.DataResult
 import com.rosenlabs.shelf.core.domain.Money
 import com.rosenlabs.shelf.core.testing.CountingDispatcher
+import com.rosenlabs.shelf.feature.catalog.domain.CatalogQuery
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -53,7 +54,7 @@ class OfflineFirstProductRepositoryTest {
         api.products = listOf(dto(1), dto(2))
 
         assertEquals(DataResult.Success(Unit), repository.refresh())
-        repository.observeProducts().test { assertEquals(listOf(1, 2), awaitItem().map { it.id }) }
+        assertEquals(listOf(1, 2), repository.find(CatalogQuery(), offset = 0, limit = 10).map { it.id })
     }
 
     @Test
@@ -63,7 +64,7 @@ class OfflineFirstProductRepositoryTest {
         api.failure = IOException("offline")
 
         assertEquals(DataResult.Failure(DataError.NO_CONNECTION), repository.refresh())
-        repository.observeProducts().test { assertEquals(listOf(1), awaitItem().map { it.id }) }
+        assertEquals(listOf(1), repository.find(CatalogQuery(), offset = 0, limit = 10).map { it.id })
     }
 
     @Test
@@ -74,7 +75,7 @@ class OfflineFirstProductRepositoryTest {
         api.products = listOf(dto(2), dto(2))
 
         assertEquals(DataResult.Failure(DataError.UNEXPECTED), repository.refresh())
-        repository.observeProducts().test { assertEquals(listOf(1), awaitItem().map { it.id }) }
+        assertEquals(listOf(1), repository.find(CatalogQuery(), offset = 0, limit = 10).map { it.id })
     }
 
     @Test
