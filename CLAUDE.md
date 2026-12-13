@@ -167,11 +167,27 @@ com.rosenlabs.shelf           # app shell: Application, MainActivity, the naviga
 ./gradlew koverVerifyDebug     # at least 80% line coverage; koverHtmlReportDebug writes the report
 ```
 
+## CI
+
+GitHub Actions, in `.github/`:
+
+| Workflow | When | What it does |
+|---|---|---|
+| `ci.yml` | Every PR, and every push to `develop` and `main` | Runs the hook tests, then `./gradlew detekt lint testDebugUnitTest koverVerifyDebug koverHtmlReportDebug assembleDebug --continue`. If something fails, it uploads the test, lint, detekt and Kover reports as the `reports` artifact |
+| `release.yml` | A pushed `v*` tag | Builds the signed release APK, checks its signature and that its `versionName` matches the tag, and creates the GitHub Release with the APK and the tag's section of `CHANGELOG.md` |
+
+- Both workflows use `.github/actions/setup-android-build`: JDK 21 (Temurin), Gradle with the `basic` cache of `setup-gradle`, and the `compileSdk` platform when the runner image lacks it. When `compileSdk` changes, change `PLATFORM` there too.
+- Only runs on `develop` and `main` save the Gradle cache. A new push to a PR cancels that PR's older run.
+- To read a red run: `gh run view <id> --log-failed`. To get its reports: `gh run download <id> -n reports`.
+- CI is not a required check: GitHub lets a PR merge with a red run. Check it with `gh pr checks <n>` before merging.
+
+**Release signing.** `app/build.gradle.kts` reads `SHELF_KEYSTORE_PATH`, `SHELF_KEYSTORE_PASSWORD`, `SHELF_KEY_ALIAS` and `SHELF_KEY_PASSWORD` from the environment. With none of them set, `assembleRelease` builds an unsigned APK; with only some, the build fails and names the missing ones. `release.yml` sets them from four repository secrets: `SHELF_KEYSTORE_BASE64` (the keystore file in base64), `SHELF_KEYSTORE_PASSWORD`, `SHELF_KEY_ALIAS` and `SHELF_KEY_PASSWORD`. Never commit a keystore: `*.jks` and `*.keystore` are ignored.
+
 ## Definition of done
 
 - Tests written first, and every test passes.
 - The build, lint, detekt, the architecture tests and the coverage check are green.
 - New UI has test tags and content descriptions. It works in dark mode, in Spanish and English, and on phone and tablet, with screenshot tests for each.
 - New patterns are in `docs/design-patterns.md`. New decisions and knowledge are in the Brain.
-- The work is on a `feature/*` branch, in a PR to `develop` with a clear description.
+- The work is on a `feature/*` branch, in a PR to `develop` with a clear description, and the PR's CI run is green.
 - `/review-pr` passed with no blocker or major findings, and `/ai-log` was run.
