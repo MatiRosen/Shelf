@@ -6,6 +6,7 @@ plugins {
   alias(libs.plugins.hilt)
   alias(libs.plugins.detekt)
   alias(libs.plugins.kover)
+  alias(libs.plugins.room)
 }
 
 android {
@@ -82,6 +83,11 @@ kover {
   }
 }
 
+room {
+  // Exported schemas are committed: every schema change after a release needs a tested migration (CLAUDE.md rule 12).
+  schemaDirectory("$projectDir/schemas")
+}
+
 dependencies {
   val composeBom = platform(libs.androidx.compose.bom)
   implementation(composeBom)
@@ -121,6 +127,11 @@ dependencies {
   androidTestImplementation(libs.androidx.test.ext.junit)
   androidTestImplementation(libs.androidx.test.runner)
   androidTestImplementation(libs.androidx.test.espresso.core)
+
+  // Local persistence
+  implementation(libs.androidx.room.runtime)
+  implementation(libs.androidx.room.ktx)
+  ksp(libs.androidx.room.compiler)
 
   // Navigation
   implementation(libs.androidx.navigation.compose)
