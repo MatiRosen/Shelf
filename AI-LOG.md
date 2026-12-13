@@ -35,15 +35,19 @@ Como el repo no tiene protección de ramas, el hook era la única barrera. Lo ar
 
 **Kover excluía código nuestro.** El plan de Claude decía "si falta cobertura, agregá tests; no excluyas". Aun así, la configuración que escribió excluía los módulos de Hilt (`@dagger.Module`) con el comentario "código generado", y esos módulos los escribimos nosotros. Lo encontró el segundo review del PR #2 y sacamos la exclusión. Aprendí a leer la configuración además del plan: el plan decía lo correcto y el código hacía otra cosa. Cada exclusión de cobertura se revisa una por una.
 
+**Probé los scripts del CI en un entorno distinto al real.** Claude probó los scripts de `release.yml` en mi máquina con una opción de bash (`pipefail`) que en GitHub no estaba activada. Las pruebas pasaban, pero en GitHub un error en medio de un comando iba a mostrar un mensaje engañoso. Lo encontró un subagente revisor y ahora los workflows activan esa opción. Aprendí que una prueba local vale lo que se parezca al entorno real.
+
 ## Decisiones mías
 
 - **Tests antes de cada PR, no después de cada tarea.** Compilar tarda, así que el chequeo completo corre antes de abrir cada PR.
 - **Precios en pesos con el tipo de cambio del día.** FakeStore da los precios en dólares, y mostrarlos con signo de peso sería incorrecto. Uso la cotización más baja para comprar dólares en comparadolar.ar, descartando cotizaciones viejas o muy alejadas de la mediana.
 - **Un solo módulo de Gradle, con las capas controladas por Konsist.** Con pocas features, los módulos suman archivos de build y syncs más lentos sin beneficio. Konsist da la misma garantía: si se rompe una regla de capas, falla el build.
 - **Sin Firebase en la v1.0.** No hay backend que mande notificaciones, Remote Config solo lo vería quien tenga la consola, y Crashlytics pide un `google-services.json` en cada build. Crashlytics entra cuando la app tenga usuarios reales.
+- **Firma del APK desde variables de entorno.** El keystore nunca entra al repo: GitHub lo recibe como secret. Sin las variables, el build local sigue andando y sale sin firmar.
+- **Cache de Gradle `basic`.** El cache por defecto de setup-gradle es propietario y usarlo implica aceptar los términos de uso de Gradle. Elegí `basic`, que es MIT, aunque arranca de cero cuando cambia un archivo de build.
 
 ## Qué haría distinto
 
 No mergear sin ver el resultado del review. El PR #1 lo mergeé creyendo que `/review-pr` ya se había corrido, y no fue así.
 
-Lo que no delegaría en un proyecto así: el merge, y comprobar lo que la AI dice que hizo. Los tres errores de arriba fueron afirmaciones de Claude que di por buenas sin chequearlas.
+Lo que no delegaría en un proyecto así: el merge, y comprobar lo que la AI dice que hizo. Los tres primeros errores de arriba fueron afirmaciones de Claude que di por buenas sin chequearlas.
