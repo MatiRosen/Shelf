@@ -1,3 +1,60 @@
 <resources>
     <string name="app_name">Shelf</string>
+
+    <!-- Catalog -->
+    <string name="catalog_title">Catalog</string>
+    <string name="catalog_search_label">Search products</string>
+    <string name="catalog_search_clear">Clear search</string>
+    <string name="catalog_category_all">All</string>
+    <string name="catalog_sort">Sort products</string>
+    <string name="catalog_sort_title_ascending">Name: A to Z</string>
+    <string name="catalog_sort_title_descending">Name: Z to A</string>
+    <string name="catalog_sort_price_ascending">Price: lowest first</string>
+    <string name="catalog_sort_price_descending">Price: highest first</string>
+    <string name="catalog_open_product">open details</string>
+    <string name="catalog_loading">Loading the catalog</string>
+    <string name="catalog_error_no_connection">No internet connection.</string>
+    <string name="catalog_error_unexpected">Something went wrong while loading the catalog.</string>
+    <string name="catalog_retry">Retry</string>
+    <string name="catalog_empty">The catalog is empty for now.</string>
+    <string name="catalog_no_results">No products match your search and filters.</string>
+    <string name="catalog_clear_filters">Clear filters</string>
+    <string name="catalog_refresh_failed_no_connection">Couldn\'t update: no internet connection</string>
+    <string name="catalog_refresh_failed_unexpected">Couldn\'t update the catalog</string>
+
+    <!-- Dollar rate. %1$s is the formatted rate, %2$s the provider, %3$s how long ago it was fetched. -->
+    <string name="catalog_rate_live">USD 1 = %1$s · %2$s, %3$s</string>
+    <string name="catalog_rate_live_offline">USD 1 = %1$s · %2$s, %3$s · offline</string>
+    <string name="catalog_rate_reference">USD 1 = %1$s · reference rate, no live quote</string>
+    <string name="catalog_rate_age_now">just now</string>
+    <plurals name="catalog_rate_age_minutes">
+        <item quantity="one">%d minute ago</item>
+        <item quantity="other">%d minutes ago</item>
+    </plurals>
+    <plurals name="catalog_rate_age_hours">
+        <item quantity="one">%d hour ago</item>
+        <item quantity="other">%d hours ago</item>
+    </plurals>
+    <plurals name="catalog_rate_age_days">
+        <item quantity="one">%d day ago</item>
+        <item quantity="other">%d days ago</item>
+    </plurals>
+
+    <!-- FakeStore categories, keyed by slug -->
+    <string name="category_electronics">Electronics</string>
+    <string name="category_jewelery">Jewelry</string>
+    <string name="category_mens_clothing">Men\'s clothing</string>
+    <string name="category_womens_clothing">Women\'s clothing</string>
+
+    <!-- Product detail -->
+    <string name="product_detail_back">Back to the catalog</string>
+    <string name="product_detail_loading">Loading the product</string>
+    <string name="product_detail_not_found">This product is no longer available.</string>
+    <string name="product_detail_nothing_selected">No product selected.</string>
+    <string name="product_detail_rating">%1$s out of 5</string>
+    <plurals name="product_detail_rating_count">
+        <item quantity="one">%d rating</item>
+        <item quantity="other">%d ratings</item>
+    </plurals>
+    <string name="product_detail_description">Description</string>
 </resources>

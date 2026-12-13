@@ -44,6 +44,10 @@ android {
       isIncludeAndroidResources = true
     }
   }
+  androidResources {
+    // Lists English and Spanish in the system's per-app language settings (Android 13+).
+    generateLocaleConfig = true
+  }
 
   packaging {
     resources {
