@@ -82,7 +82,8 @@ These apply to every task and are checked in every PR review.
 - Dependencies point inward: `presentation → domain ← data`.
 - `domain` is pure Kotlin: no Android, Room, Retrofit or Hilt imports. It holds models, repository interfaces and use cases.
 - `data` implements the domain interfaces. DTOs and entities never leave `data`: map them to domain models at the boundary.
-- `presentation` has the ViewModels, UI state and composables. It only talks to the domain.
+- `presentation` has the ViewModels, UI state and composables. It only talks to the domain, never to `data`,
+  `core.database` or `core.network`.
 - Each screen's ViewModel exposes one immutable `UiState` as a `StateFlow`. User actions reach it as function calls.
 
 ### 3. Package structure

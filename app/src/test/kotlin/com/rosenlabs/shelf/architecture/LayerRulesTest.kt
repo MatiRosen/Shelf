@@ -110,6 +110,24 @@ class LayerRulesTest {
     }
 
     @Test
+    fun `presentation does not reach the database or the network through core`() {
+        val violations = LayerRules.importViolations(
+            packageName = "com.rosenlabs.shelf.feature.catalog.presentation",
+            imports = listOf(
+                "com.rosenlabs.shelf.core.database.ShelfDatabase",
+                "com.rosenlabs.shelf.core.network.FakeStoreApi",
+                "com.rosenlabs.shelf.core.designsystem.theme.ShelfTheme",
+                "com.rosenlabs.shelf.core.domain.Money",
+            ),
+        )
+
+        assertEquals(
+            listOf("com.rosenlabs.shelf.core.database.ShelfDatabase", "com.rosenlabs.shelf.core.network.FakeStoreApi"),
+            violations.map { it.substringBefore(":") },
+        )
+    }
+
+    @Test
     fun `data never imports presentation`() {
         val violations = LayerRules.importViolations(
             packageName = "com.rosenlabs.shelf.feature.cart.data",

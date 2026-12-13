@@ -54,7 +54,8 @@ For each item, answer pass, fail (with file:line) or not applicable.
 **2-3. Architecture and packages**
 - Every file is in `feature/<feature>/{data,domain,presentation,di}` or in `core/`.
 - `domain` has no Android, Room, Retrofit, Hilt or OkHttp imports.
-- DTOs and entities do not leak out of `data`, and `presentation` does not import `data`.
+- DTOs and entities do not leak out of `data`, and `presentation` does not import `data`, `core.database` or
+  `core.network`.
 - No feature imports another feature's `data` or `presentation`.
 - The architecture tests cover any new rule.
 

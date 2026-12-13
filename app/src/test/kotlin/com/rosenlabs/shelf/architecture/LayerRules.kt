@@ -20,7 +20,8 @@ object LayerRules {
     private val frameworkPrefixes = listOf(
         "android.", "androidx.", "dagger.", "retrofit2.", "okhttp3.", "kotlinx.serialization.", "coil3.", "com.google.",
     )
-    private val networkAndDatabasePrefixes = listOf("retrofit2.", "okhttp3.", "androidx.room.")
+    private val networkAndDatabasePrefixes =
+        listOf("retrofit2.", "okhttp3.", "androidx.room.", "$ROOT.core.database.", "$ROOT.core.network.")
 
     private val packageOrImportLine = Regex("""(?m)^\s*(package|import)\s.*$""")
     private val commentOrLiteral =
@@ -104,7 +105,7 @@ object LayerRules {
         targetLayer == "data" || targetLayer == "di" ->
             "presentation must not import $targetLayer; go through the domain"
         networkAndDatabasePrefixes.any(imported::startsWith) ->
-            "presentation must not use network or database libraries"
+            "presentation must not use network or database code"
         else -> null
     }
 }
