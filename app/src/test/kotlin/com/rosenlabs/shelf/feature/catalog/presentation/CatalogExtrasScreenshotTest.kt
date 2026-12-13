@@ -40,6 +40,7 @@ class CatalogExtrasScreenshotTest {
             ShelfTheme {
                 CatalogListDetail(
                     catalogState = CatalogPreviewData.products(theme.locale),
+                    products = staticPages(CatalogPreviewData.items(theme.locale)),
                     detailState = ProductDetailUiState.Loading,
                     onAction = {},
                     onShowProduct = {},
@@ -53,7 +54,14 @@ class CatalogExtrasScreenshotTest {
     fun catalogListAtDoubleFontSize() {
         RuntimeEnvironment.setFontScale(2f)
         compose.setContent {
-            ShelfTheme { CatalogScreen(CatalogPreviewData.products(theme.locale), onAction = {}, onProductClick = {}) }
+            ShelfTheme {
+                CatalogScreen(
+                    state = CatalogPreviewData.products(theme.locale),
+                    products = staticPages(CatalogPreviewData.items(theme.locale)),
+                    onAction = {},
+                    onProductClick = {},
+                )
+            }
         }
         compose.captureScreen("catalog_list_phone_font_200_${theme.suffix}")
     }

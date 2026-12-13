@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
+import androidx.paging.compose.LazyPagingItems
 import com.rosenlabs.shelf.R
 import com.rosenlabs.shelf.core.designsystem.theme.ShelfTheme
 import kotlinx.coroutines.launch
@@ -37,6 +38,7 @@ import java.util.Locale
 @Composable
 fun CatalogListDetail(
     catalogState: CatalogUiState,
+    products: LazyPagingItems<ProductItem>,
     detailState: ProductDetailUiState,
     onAction: (CatalogAction) -> Unit,
     onShowProduct: (Int) -> Unit,
@@ -59,6 +61,7 @@ fun CatalogListDetail(
                 AnimatedPane {
                     CatalogScreen(
                         state = catalogState,
+                        products = products,
                         onAction = onAction,
                         onProductClick = { id ->
                             scope.launch { navigator.navigateTo(ListDetailPaneScaffoldRole.Detail, id) }
@@ -127,6 +130,7 @@ private fun CatalogListDetailPreview() {
     ShelfTheme {
         CatalogListDetail(
             catalogState = CatalogPreviewData.products(Locale.US),
+            products = staticPages(CatalogPreviewData.items(Locale.US)),
             detailState = CatalogPreviewData.detail(Locale.US),
             onAction = {},
             onShowProduct = {},

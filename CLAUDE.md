@@ -87,6 +87,8 @@ These apply to every task and are checked in every PR review.
 - `presentation` has the ViewModels, UI state and composables. It only talks to the domain, never to `data`,
   `core.database` or `core.network`.
 - Each screen's ViewModel exposes one immutable `UiState` as a `StateFlow`. User actions reach it as function calls.
+  A paged list is the one exception: it comes as a `Flow<PagingData>` beside the `UiState`, because a `PagingData`
+  is a stream to collect, not a value.
 
 ### 3. Package structure
 

@@ -44,6 +44,7 @@ class CatalogListDetailTest {
             ShelfTheme {
                 CatalogListDetail(
                     catalogState = CatalogPreviewData.products(Locale.US),
+                    products = staticPages(CatalogPreviewData.items(Locale.US)),
                     detailState = CatalogPreviewData.detail(Locale.US),
                     onAction = {},
                     onShowProduct = { shown += it },
@@ -91,6 +92,7 @@ class CatalogListDetailTest {
                 ShelfTheme {
                     CatalogListDetail(
                         catalogState = CatalogPreviewData.products(Locale.US),
+                        products = staticPages(CatalogPreviewData.items(Locale.US)),
                         detailState = CatalogPreviewData.detail(Locale.US),
                         onAction = {},
                         onShowProduct = {},

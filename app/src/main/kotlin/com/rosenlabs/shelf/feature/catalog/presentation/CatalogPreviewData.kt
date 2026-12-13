@@ -2,11 +2,17 @@
 
 package com.rosenlabs.shelf.feature.catalog.presentation
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.paging.PagingData
+import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.collectAsLazyPagingItems
 import com.rosenlabs.shelf.core.domain.Currency
 import com.rosenlabs.shelf.core.domain.DataError
 import com.rosenlabs.shelf.core.domain.Money
 import com.rosenlabs.shelf.core.format.PriceFormatter
 import java.math.BigDecimal
+import kotlinx.coroutines.flow.MutableStateFlow
 import java.util.Locale
 
 /** Sample states with real FakeStore products at the rate of 2026-12-13 (Balanz, ARS 1641). */
@@ -40,36 +46,31 @@ internal object CatalogPreviewData {
 
     private fun ars(amount: BigDecimal, locale: Locale) = formatter.format(Money(amount, Currency.ARS), locale)
 
-    private fun items(locale: Locale) = samples.map {
-        ProductItem(it.id, it.title, ars(BigDecimal(it.usd) * rate, locale), "https://fakestoreapi.com/img/${it.image}")
+    private val referenceRate = BigDecimal("1650")
+
+    private fun items(locale: Locale, arsPerUsd: BigDecimal) = samples.map {
+        val price = ars(BigDecimal(it.usd) * arsPerUsd, locale)
+        ProductItem(it.id, it.title, price, "https://fakestoreapi.com/img/${it.image}")
     }
+
+    /** The sample products priced with Balanz's rate, as [products] and [offline] show them. */
+    fun items(locale: Locale): List<ProductItem> = items(locale, rate)
+
+    /** The sample products priced with the reference rate, as [referenceRate] shows them. */
+    fun referenceRateItems(locale: Locale): List<ProductItem> = items(locale, referenceRate)
 
     fun products(locale: Locale, selectedCategory: String? = null): CatalogUiState = CatalogUiState(
         selectedCategory = selectedCategory,
         categories = categories.map { CategoryChip(it, categoryLabel(it), isSelected = it == selectedCategory) },
-        body = CatalogBody.Products(items(locale)),
+        body = CatalogBody.Products,
         rateLine = RateLine.Live(ars(rate, locale), "Balanz", Age.Minutes(5), isOffline = false),
     )
 
     fun offline(locale: Locale): CatalogUiState =
         products(locale).copy(rateLine = RateLine.Live(ars(rate, locale), "Balanz", Age.Hours(3), isOffline = true))
 
-    fun referenceRate(locale: Locale): CatalogUiState {
-        val reference = BigDecimal("1650")
-        return products(locale).copy(
-            body = CatalogBody.Products(
-                samples.map {
-                    ProductItem(
-                        it.id,
-                        it.title,
-                        ars(BigDecimal(it.usd) * reference, locale),
-                        "https://fakestoreapi.com/img/${it.image}",
-                    )
-                },
-            ),
-            rateLine = RateLine.Reference(ars(reference, locale)),
-        )
-    }
+    fun referenceRate(locale: Locale): CatalogUiState =
+        products(locale).copy(rateLine = RateLine.Reference(ars(referenceRate, locale)))
 
     fun noResults(locale: Locale): CatalogUiState =
         products(locale, selectedCategory = "jewelery").copy(search = "backpack", body = CatalogBody.NoResults)
@@ -94,3 +95,8 @@ internal object CatalogPreviewData {
         ),
     )
 }
+
+/** Fixed pages of [items], for previews and tests. */
+@Composable
+internal fun staticPages(items: List<ProductItem>): LazyPagingItems<ProductItem> =
+    remember(items) { MutableStateFlow(PagingData.from(items)) }.collectAsLazyPagingItems()

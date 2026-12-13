@@ -44,10 +44,16 @@ class CatalogScreenTest {
     private val actions = mutableListOf<CatalogAction>()
     private var openedProduct: Int? = null
 
-    private fun show(state: CatalogUiState) {
+    /** Shows [state] with [items] as its pages: they only show when the body is `Products`. */
+    private fun show(state: CatalogUiState, items: List<ProductItem> = CatalogPreviewData.items(Locale.US)) {
         compose.setContent {
             ShelfTheme {
-                CatalogScreen(state = state, onAction = { actions += it }, onProductClick = { openedProduct = it })
+                CatalogScreen(
+                    state = state,
+                    products = staticPages(items),
+                    onAction = { actions += it },
+                    onProductClick = { openedProduct = it },
+                )
             }
         }
     }
@@ -172,7 +178,7 @@ class CatalogScreenTest {
 
     @Test
     fun `the reference rate offers a retry`() {
-        show(CatalogPreviewData.referenceRate(Locale.US))
+        show(CatalogPreviewData.referenceRate(Locale.US), CatalogPreviewData.referenceRateItems(Locale.US))
 
         compose.onNodeWithTag(CatalogTestTags.RATE_RETRY_BUTTON).performClick()
 

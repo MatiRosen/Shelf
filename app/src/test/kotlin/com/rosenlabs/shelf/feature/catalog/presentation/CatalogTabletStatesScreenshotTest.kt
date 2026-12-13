@@ -36,6 +36,7 @@ class CatalogTabletStatesScreenshotTest(private val sample: CatalogStateSample) 
             ShelfTheme {
                 CatalogListDetail(
                     catalogState = sample.state(theme.locale),
+                    products = staticPages(sample.items(theme.locale)),
                     detailState = ProductDetailUiState.Loading,
                     onAction = {},
                     onShowProduct = {},

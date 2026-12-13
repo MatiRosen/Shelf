@@ -1,6 +1,7 @@
 package com.rosenlabs.shelf.feature.catalog.presentation
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.paging.testing.asSnapshot
 import app.cash.turbine.test
 import com.rosenlabs.shelf.R
 import com.rosenlabs.shelf.core.domain.DataError
@@ -9,7 +10,8 @@ import com.rosenlabs.shelf.core.format.PriceFormatter
 import com.rosenlabs.shelf.core.testing.FakeClock
 import com.rosenlabs.shelf.core.testing.MainDispatcherRule
 import com.rosenlabs.shelf.feature.catalog.domain.FakeProductRepository
-import com.rosenlabs.shelf.feature.catalog.domain.ObserveCatalogUseCase
+import com.rosenlabs.shelf.feature.catalog.domain.GetCatalogPageUseCase
+import com.rosenlabs.shelf.feature.catalog.domain.ObserveCatalogSnapshotsUseCase
 import com.rosenlabs.shelf.feature.catalog.domain.ProductSort
 import com.rosenlabs.shelf.feature.catalog.domain.RefreshCatalogUseCase
 import com.rosenlabs.shelf.feature.catalog.domain.product
@@ -54,10 +56,11 @@ class CatalogViewModelTest {
 
     private fun viewModel(locale: Locale = Locale.US) = CatalogViewModel(
         savedStateHandle = savedState,
-        observeCatalog = ObserveCatalogUseCase(
+        observeCatalogSnapshots = ObserveCatalogSnapshotsUseCase(
             products,
             ObserveExchangeRateUseCase(rates) { ExchangeRate.Reference(BigDecimal("1650")) },
         ),
+        pagingSources = CatalogPagingSourceFactory(GetCatalogPageUseCase(products), mainDispatcher.dispatcher),
         refreshCatalog = RefreshCatalogUseCase(
             products,
             RefreshExchangeRateUseCase(rates, BestBuyRatePolicy(), FakeClock(now)),
@@ -90,18 +93,13 @@ class CatalogViewModelTest {
     fun `shows the cached products priced in pesos`() = runTest {
         products.products.value = listOf(drive, backpack)
         rates.latest.value = balanz
+        val viewModel = viewModel()
 
-        viewModel().uiState.test {
-            assertEquals(
-                CatalogBody.Products(
-                    listOf(
-                        item(1, "Fjallraven Backpack", "ARS 180,427.95"),
-                        item(9, "WD Hard Drive", "ARS 105,024.00"),
-                    ),
-                ),
-                expectMostRecentItem().body,
-            )
-        }
+        viewModel.uiState.test { assertEquals(CatalogBody.Products, expectMostRecentItem().body) }
+        assertEquals(
+            listOf(item(1, "Fjallraven Backpack", "ARS 180,427.95"), item(9, "WD Hard Drive", "ARS 105,024.00")),
+            viewModel.products.asSnapshot(),
+        )
     }
 
     @Test
@@ -110,14 +108,53 @@ class CatalogViewModelTest {
         rates.latest.value = balanz
         val viewModel = viewModel()
 
-        viewModel.uiState.test {
-            assertEquals(
-                "ARS 180,427.95",
-                (expectMostRecentItem().body as CatalogBody.Products).items.single().priceText,
-            )
-            viewModel.onLocaleChanged(Locale.forLanguageTag("es-AR"))
-            assertEquals("$ 180.427,95", (expectMostRecentItem().body as CatalogBody.Products).items.single().priceText)
-        }
+        assertEquals("ARS 180,427.95", viewModel.products.asSnapshot().single().priceText)
+        viewModel.onLocaleChanged(Locale.forLanguageTag("es-AR"))
+        assertEquals("$ 180.427,95", viewModel.products.asSnapshot().single().priceText)
+    }
+
+    @Test
+    fun `a new rate reprices the listed products`() = runTest {
+        products.products.value = listOf(drive)
+        rates.quotesResult = DataResult.Failure(DataError.NO_CONNECTION)
+        val viewModel = viewModel()
+        assertEquals("ARS 105,600.00", viewModel.products.asSnapshot().single().priceText)
+
+        rates.latest.value = balanz
+
+        assertEquals("ARS 105,024.00", viewModel.products.asSnapshot().single().priceText)
+    }
+
+    @Test
+    fun `a product changed by a refresh shows changed`() = runTest {
+        products.products.value = listOf(drive)
+        val viewModel = viewModel()
+        assertEquals("WD Hard Drive", viewModel.products.asSnapshot().single().title)
+
+        products.products.value = listOf(drive.copy(title = "WD Drive 2 TB"))
+
+        assertEquals("WD Drive 2 TB", viewModel.products.asSnapshot().single().title)
+    }
+
+    @Test
+    fun `pages through a long catalog as the user scrolls`() = runTest {
+        products.products.value = (1..100).map { product(it, title = "Product %03d".format(it)) }
+        val viewModel = viewModel()
+
+        assertEquals(90, viewModel.products.asSnapshot().size)
+        assertEquals(100, viewModel.products.asSnapshot { scrollTo(index = 99) }.size)
+    }
+
+    @Test
+    fun `a fling far down the list jumps ahead instead of loading every page on the way`() = runTest {
+        products.products.value = (1..1_000).map { product(it, title = "Product %04d".format(it)) }
+        val viewModel = viewModel()
+
+        val loaded = viewModel.products.asSnapshot { flingTo(index = 900) }
+
+        // Without jumps the list would hold every product from the first one down to where the fling ends.
+        assertTrue("the first loaded product is ${loaded.first().id}", loaded.first().id > 1)
+        assertTrue("loaded ${loaded.size} products", loaded.size < 300)
     }
 
     @Test
@@ -154,7 +191,7 @@ class CatalogViewModelTest {
 
             products.products.value = listOf(backpack)
             gate.complete(Unit)
-            assertTrue(expectMostRecentItem().body is CatalogBody.Products)
+            assertEquals(CatalogBody.Products, expectMostRecentItem().body)
         }
     }
 
@@ -183,7 +220,7 @@ class CatalogViewModelTest {
 
         viewModel.uiState.test {
             val state = expectMostRecentItem()
-            assertTrue(state.body is CatalogBody.Products)
+            assertEquals(CatalogBody.Products, state.body)
             assertEquals(DataError.NO_CONNECTION, state.refreshError)
 
             viewModel.onAction(CatalogAction.RefreshErrorShown)
@@ -223,11 +260,11 @@ class CatalogViewModelTest {
             viewModel.onAction(CatalogAction.SearchChanged("a"))
 
             val state = expectMostRecentItem()
-            assertEquals(listOf(2, 1), (state.body as CatalogBody.Products).items.map { it.id })
             assertEquals("a", state.search)
             assertEquals("men's clothing", state.selectedCategory)
             assertEquals(ProductSort.PRICE_ASCENDING, state.sort)
         }
+        assertEquals(listOf(2, 1), viewModel.products.asSnapshot().map { it.id })
         assertEquals("a", savedState.get<String>("search"))
         assertEquals("men's clothing", savedState.get<String>("category"))
         assertEquals(ProductSort.PRICE_ASCENDING, savedState.get<ProductSort>("sort"))
@@ -237,12 +274,10 @@ class CatalogViewModelTest {
     fun `restores the query after process death`() = runTest {
         products.products.value = listOf(backpack, drive)
         savedState["search"] = "drive"
+        val viewModel = viewModel()
 
-        viewModel().uiState.test {
-            val state = expectMostRecentItem()
-            assertEquals("drive", state.search)
-            assertEquals(listOf(9), (state.body as CatalogBody.Products).items.map { it.id })
-        }
+        viewModel.uiState.test { assertEquals("drive", expectMostRecentItem().search) }
+        assertEquals(listOf(9), viewModel.products.asSnapshot().map { it.id })
     }
 
     @Test
@@ -258,10 +293,10 @@ class CatalogViewModelTest {
 
             viewModel.onAction(CatalogAction.ClearFilters)
             val state = expectMostRecentItem()
-            assertEquals(listOf(9, 1), (state.body as CatalogBody.Products).items.map { it.id })
             assertEquals("", state.search)
             assertEquals(ProductSort.TITLE_DESCENDING, state.sort)
         }
+        assertEquals(listOf(9, 1), viewModel.products.asSnapshot().map { it.id })
     }
 
     @Test
@@ -312,12 +347,10 @@ class CatalogViewModelTest {
     fun `without a live rate the prices use the reference rate`() = runTest {
         products.products.value = listOf(backpack)
         rates.quotesResult = DataResult.Failure(DataError.NO_CONNECTION)
+        val viewModel = viewModel()
 
-        viewModel().uiState.test {
-            val state = expectMostRecentItem()
-            assertEquals(RateLine.Reference("ARS 1,650.00"), state.rateLine)
-            assertEquals("ARS 181,417.50", (state.body as CatalogBody.Products).items.single().priceText)
-        }
+        viewModel.uiState.test { assertEquals(RateLine.Reference("ARS 1,650.00"), expectMostRecentItem().rateLine) }
+        assertEquals("ARS 181,417.50", viewModel.products.asSnapshot().single().priceText)
     }
 
     @Test

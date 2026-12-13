@@ -30,7 +30,8 @@ sealed interface CatalogBody {
     /** Products are cached, but none matches the search and the category. */
     data object NoResults : CatalogBody
 
-    data class Products(val items: List<ProductItem>) : CatalogBody
+    /** Some products match. The list shows them page by page, from `CatalogViewModel.products`. */
+    data object Products : CatalogBody
 }
 
 /** A product card: photo, title and price in pesos. */

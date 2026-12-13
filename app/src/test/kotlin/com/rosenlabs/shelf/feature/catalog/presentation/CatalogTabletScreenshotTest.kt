@@ -40,6 +40,7 @@ class CatalogTabletScreenshotTest(private val theme: ScreenshotTheme) {
             ShelfTheme {
                 CatalogListDetail(
                     catalogState = CatalogPreviewData.products(theme.locale),
+                    products = staticPages(CatalogPreviewData.items(theme.locale)),
                     detailState = CatalogPreviewData.detail(theme.locale),
                     onAction = {},
                     onShowProduct = {},

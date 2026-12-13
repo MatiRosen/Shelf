@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.paging.compose.LazyPagingItems
 import com.rosenlabs.shelf.R
 import com.rosenlabs.shelf.core.designsystem.theme.ShelfTheme
 import com.rosenlabs.shelf.core.domain.DataError
@@ -40,6 +41,7 @@ import java.util.Locale
 @Composable
 fun CatalogScreen(
     state: CatalogUiState,
+    products: LazyPagingItems<ProductItem>,
     onAction: (CatalogAction) -> Unit,
     onProductClick: (Int) -> Unit,
     modifier: Modifier = Modifier,
@@ -91,12 +93,12 @@ fun CatalogScreen(
                     iconRes = R.drawable.ic_image,
                 )
             }
-            CatalogBody.NoResults, is CatalogBody.Products -> PullToRefreshBox(
+            CatalogBody.NoResults, CatalogBody.Products -> PullToRefreshBox(
                 isRefreshing = state.isRefreshing,
                 onRefresh = { onAction(CatalogAction.Refresh) },
                 modifier = bodyModifier,
             ) {
-                CatalogGrid(state, onAction, onProductClick, Modifier.fillMaxSize(), selectedProductId)
+                CatalogGrid(state, products, onAction, onProductClick, Modifier.fillMaxSize(), selectedProductId)
             }
         }
     }
@@ -124,7 +126,7 @@ private fun RefreshErrorEffect(
 }
 
 private val CatalogBody.showsProducts: Boolean
-    get() = this is CatalogBody.Products || this is CatalogBody.NoResults
+    get() = this == CatalogBody.Products || this == CatalogBody.NoResults
 
 @get:StringRes
 private val DataError.loadMessage: Int
@@ -150,25 +152,45 @@ private val DataError.icon: Int
 @PreviewLightDark
 @Composable
 private fun CatalogScreenPreview() {
-    ShelfTheme { CatalogScreen(CatalogPreviewData.products(Locale.US), onAction = {}, onProductClick = {}) }
+    ShelfTheme {
+        CatalogScreen(
+            state = CatalogPreviewData.products(Locale.US),
+            products = staticPages(CatalogPreviewData.items(Locale.US)),
+            onAction = {},
+            onProductClick = {},
+        )
+    }
 }
 
 @Preview(locale = "es")
 @Composable
 private fun CatalogScreenSpanishPreview() {
     ShelfTheme {
-        CatalogScreen(CatalogPreviewData.offline(Locale.forLanguageTag("es-AR")), onAction = {}, onProductClick = {})
+        val locale = Locale.forLanguageTag("es-AR")
+        CatalogScreen(
+            state = CatalogPreviewData.offline(locale),
+            products = staticPages(CatalogPreviewData.items(locale)),
+            onAction = {},
+            onProductClick = {},
+        )
     }
 }
 
 @Preview
 @Composable
 private fun CatalogErrorPreview() {
-    ShelfTheme { CatalogScreen(CatalogPreviewData.error, onAction = {}, onProductClick = {}) }
+    ShelfTheme { CatalogScreen(CatalogPreviewData.error, staticPages(emptyList()), onAction = {}, onProductClick = {}) }
 }
 
 @Preview
 @Composable
 private fun CatalogNoResultsPreview() {
-    ShelfTheme { CatalogScreen(CatalogPreviewData.noResults(Locale.US), onAction = {}, onProductClick = {}) }
+    ShelfTheme {
+        CatalogScreen(
+            state = CatalogPreviewData.noResults(Locale.US),
+            products = staticPages(emptyList()),
+            onAction = {},
+            onProductClick = {},
+        )
+    }
 }

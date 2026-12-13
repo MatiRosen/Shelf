@@ -31,7 +31,14 @@ class CatalogPhoneStatesScreenshotTest(private val sample: CatalogStateSample) {
     fun state() {
         RuntimeEnvironment.setQualifiers(theme.qualifiers)
         compose.setContent {
-            ShelfTheme { CatalogScreen(sample.state(theme.locale), onAction = {}, onProductClick = {}) }
+            ShelfTheme {
+                CatalogScreen(
+                    state = sample.state(theme.locale),
+                    products = staticPages(sample.items(theme.locale)),
+                    onAction = {},
+                    onProductClick = {},
+                )
+            }
         }
         compose.captureScreen("catalog_${sample.fileName}_phone_${theme.suffix}")
     }

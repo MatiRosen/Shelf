@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.paging.compose.collectAsLazyPagingItems
 
 /**
  * Connects the list-detail layout to its two ViewModels. It tells them the app's language, so prices follow a
@@ -26,9 +27,11 @@ fun CatalogRoute(
         productDetailViewModel.onLocaleChanged(locale)
     }
     val catalogState by catalogViewModel.uiState.collectAsStateWithLifecycle()
+    val products = catalogViewModel.products.collectAsLazyPagingItems()
     val detailState by productDetailViewModel.uiState.collectAsStateWithLifecycle()
     CatalogListDetail(
         catalogState = catalogState,
+        products = products,
         detailState = detailState,
         onAction = catalogViewModel::onAction,
         onShowProduct = productDetailViewModel::show,

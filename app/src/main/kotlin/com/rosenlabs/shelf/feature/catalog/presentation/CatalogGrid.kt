@@ -3,6 +3,7 @@ package com.rosenlabs.shelf.feature.catalog.presentation
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
@@ -13,7 +14,6 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridItemScope
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -28,20 +28,25 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.itemContentType
+import androidx.paging.compose.itemKey
 import coil3.compose.AsyncImage
 import com.rosenlabs.shelf.R
 
 /**
- * The scrolling part of the catalog: search, chips and rate on top, then the product cards. Columns adapt to the
- * width (at least 160 dp each), so phones get two and tablets more.
+ * The scrolling part of the catalog: search, chips and rate on top, then the product cards, page by page from
+ * [products]. Columns adapt to the width (at least 160 dp each), so phones get two and tablets more.
  */
 @Composable
 internal fun CatalogGrid(
     state: CatalogUiState,
+    products: LazyPagingItems<ProductItem>,
     onAction: (CatalogAction) -> Unit,
     onProductClick: (Int) -> Unit,
     modifier: Modifier = Modifier,
@@ -69,9 +74,18 @@ internal fun CatalogGrid(
         state.rateLine?.let { rateLine ->
             fullWidthItem(key = "rate") { RateBanner(rateLine, onRetry = { onAction(CatalogAction.Refresh) }) }
         }
-        when (val body = state.body) {
-            is CatalogBody.Products -> items(body.items, key = { it.id }) { item ->
-                ProductCard(item, isSelected = item.id == selectedProductId, onClick = { onProductClick(item.id) })
+        when (state.body) {
+            CatalogBody.Products -> items(
+                count = products.itemCount,
+                key = products.itemKey { it.id },
+                contentType = products.itemContentType { PRODUCT_CONTENT_TYPE },
+            ) { index ->
+                val item = products[index]
+                if (item == null) {
+                    ProductCardPlaceholder()
+                } else {
+                    ProductCard(item, isSelected = item.id == selectedProductId, onClick = { onProductClick(item.id) })
+                }
             }
             else -> fullWidthItem(key = "no_results") {
                 MessageContent(
@@ -136,7 +150,24 @@ internal fun ProductCard(item: ProductItem, isSelected: Boolean, onClick: () -> 
     }
 }
 
+/**
+ * The place of a product whose page has not loaded yet: an empty card of the same size, so nothing moves when the page
+ * arrives. TalkBack skips it.
+ */
+@Composable
+private fun ProductCardPlaceholder(modifier: Modifier = Modifier) {
+    Card(modifier.clearAndSetSemantics {}) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f))
+        Column(Modifier.padding(12.dp)) {
+            Text(text = "", style = MaterialTheme.typography.titleSmall, minLines = 2)
+            Text(text = "", modifier = Modifier.padding(top = 4.dp), style = MaterialTheme.typography.titleMedium)
+        }
+    }
+}
+
 private val MIN_CARD_WIDTH = 160.dp
+
+private const val PRODUCT_CONTENT_TYPE = "product"
 
 private fun LazyGridScope.fullWidthItem(key: String, content: @Composable LazyGridItemScope.() -> Unit) =
     item(key = key, span = { GridItemSpan(maxLineSpan) }, content = content)

@@ -32,7 +32,14 @@ class CatalogPhoneScreenshotTest(private val theme: ScreenshotTheme) {
     @Test
     fun catalogList() {
         compose.setContent {
-            ShelfTheme { CatalogScreen(CatalogPreviewData.products(theme.locale), onAction = {}, onProductClick = {}) }
+            ShelfTheme {
+                CatalogScreen(
+                    state = CatalogPreviewData.products(theme.locale),
+                    products = staticPages(CatalogPreviewData.items(theme.locale)),
+                    onAction = {},
+                    onProductClick = {},
+                )
+            }
         }
         compose.captureScreen("catalog_list_phone_${theme.suffix}")
     }

@@ -150,6 +150,7 @@ dependencies {
   testImplementation(libs.junit)
   testImplementation(libs.kotlinx.coroutines.test)
   testImplementation(libs.turbine)
+  testImplementation(libs.androidx.paging.testing)
   testImplementation(libs.konsist)
   testImplementation(composeBom)
   testImplementation(libs.androidx.compose.ui.test.junit4)
@@ -168,6 +169,8 @@ dependencies {
   // Local persistence
   implementation(libs.androidx.room.runtime)
   implementation(libs.androidx.room.ktx)
+  implementation(libs.androidx.paging.common)
+  implementation(libs.androidx.paging.compose)
   ksp(libs.androidx.room.compiler)
 
   // Images: Coil loads FakeStore's product photos over OkHttp
