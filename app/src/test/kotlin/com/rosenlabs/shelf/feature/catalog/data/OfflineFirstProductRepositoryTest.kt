@@ -1,0 +1,75 @@
+package com.rosenlabs.shelf.feature.catalog.data
+
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.cash.turbine.test
+import com.rosenlabs.shelf.ShelfDatabase
+import com.rosenlabs.shelf.core.domain.Currency
+import com.rosenlabs.shelf.core.domain.DataError
+import com.rosenlabs.shelf.core.domain.DataResult
+import com.rosenlabs.shelf.core.domain.Money
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.IOException
+import java.math.BigDecimal
+
+@RunWith(AndroidJUnit4::class)
+class OfflineFirstProductRepositoryTest {
+
+    private val api = InMemoryFakeStoreApi()
+    private lateinit var database: ShelfDatabase
+    private lateinit var repository: OfflineFirstProductRepository
+
+    private fun dto(id: Int) = ProductDto(
+        id = id,
+        title = "Product $id",
+        price = 109.95,
+        category = "electronics",
+        image = "https://fakestoreapi.com/img/$id.png",
+    )
+
+    @Before
+    fun setUp() {
+        database = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), ShelfDatabase::class.java)
+            .build()
+        repository = OfflineFirstProductRepository(api, database.productDao())
+    }
+
+    @After
+    fun tearDown() {
+        database.close()
+    }
+
+    @Test
+    fun `refreshing stores the API's products`() = runTest {
+        api.products = listOf(dto(1), dto(2))
+
+        assertEquals(DataResult.Success(Unit), repository.refresh())
+        repository.observeProducts().test { assertEquals(listOf(1, 2), awaitItem().map { it.id }) }
+    }
+
+    @Test
+    fun `a failed refresh keeps the cached products`() = runTest {
+        api.products = listOf(dto(1))
+        repository.refresh()
+        api.failure = IOException("offline")
+
+        assertEquals(DataResult.Failure(DataError.NO_CONNECTION), repository.refresh())
+        repository.observeProducts().test { assertEquals(listOf(1), awaitItem().map { it.id }) }
+    }
+
+    @Test
+    fun `observes one product priced in dollars`() = runTest {
+        api.products = listOf(dto(1))
+        repository.refresh()
+
+        repository.observeProduct(1).test {
+            assertEquals(Money(BigDecimal("109.95"), Currency.USD), awaitItem()?.price)
+        }
+    }
+}
