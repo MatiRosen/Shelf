@@ -165,7 +165,11 @@ com.rosenlabs.shelf           # app shell: Application, MainActivity, the naviga
 ./gradlew lint                 # Android lint
 ./gradlew detekt               # Kotlin and Compose static analysis (config/detekt/detekt.yml)
 ./gradlew koverVerifyDebug     # at least 80% line coverage; koverHtmlReportDebug writes the report
+./gradlew compareRoborazziDebug # screenshots against the references, for local review (never record on Windows)
 ```
+
+Reference screenshots are recorded on Linux in CI: add the `record-screenshots` label to the PR. Robolectric draws
+text differently on each OS, so images recorded on Windows are never committed.
 
 ## CI
 
