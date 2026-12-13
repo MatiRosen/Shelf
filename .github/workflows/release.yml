@@ -1,0 +1,117 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+# Each job asks for what it needs: build gets the signing secrets but cannot write to the repository, and publish can
+# create the release but never sees the secrets.
+permissions: {}
+
+jobs:
+  build:
+    name: Signed release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up the Android build
+        uses: ./.github/actions/setup-android-build
+
+      # A secret that is not set arrives as an empty string. Stop and name it, instead of building an unsigned APK.
+      - name: Check the signing secrets
+        env:
+          SHELF_KEYSTORE_BASE64: ${{ secrets.SHELF_KEYSTORE_BASE64 }}
+          SHELF_KEYSTORE_PASSWORD: ${{ secrets.SHELF_KEYSTORE_PASSWORD }}
+          SHELF_KEY_ALIAS: ${{ secrets.SHELF_KEY_ALIAS }}
+          SHELF_KEY_PASSWORD: ${{ secrets.SHELF_KEY_PASSWORD }}
+        run: |
+          missing=""
+          for name in SHELF_KEYSTORE_BASE64 SHELF_KEYSTORE_PASSWORD SHELF_KEY_ALIAS SHELF_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::These repository secrets are not set:$missing. See the CI section of CLAUDE.md."
+            exit 1
+          fi
+
+      - name: Decode the keystore
+        env:
+          SHELF_KEYSTORE_BASE64: ${{ secrets.SHELF_KEYSTORE_BASE64 }}
+        run: |
+          printf '%s' "$SHELF_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
+          echo "SHELF_KEYSTORE_PATH=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+
+      # app/build.gradle.kts reads the four SHELF_* variables into signingConfigs.release.
+      - name: Build the signed release APK
+        env:
+          SHELF_KEYSTORE_PASSWORD: ${{ secrets.SHELF_KEYSTORE_PASSWORD }}
+          SHELF_KEY_ALIAS: ${{ secrets.SHELF_KEY_ALIAS }}
+          SHELF_KEY_PASSWORD: ${{ secrets.SHELF_KEY_PASSWORD }}
+        run: ./gradlew assembleRelease
+
+      - name: Delete the keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.keystore"
+
+      # Never publish an APK that is unsigned, or whose versionName is not the tag.
+      - name: Check the signature and the version
+        run: |
+          apk=app/build/outputs/apk/release/app-release.apk
+          build_tools="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
+          "$build_tools/apksigner" verify --print-certs "$apk"
+          version="$("$build_tools/aapt2" dump badging "$apk" | sed -n "s/^package:.* versionName='\([^']*\)'.*/\1/p")"
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME but the APK's versionName is '$version'. Set versionName to ${GITHUB_REF_NAME#v} in app/build.gradle.kts."
+            exit 1
+          fi
+
+      # The release notes are this version's section of CHANGELOG.md, which the release skill writes.
+      - name: Collect the APK and the release notes
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk "dist/Shelf-$GITHUB_REF_NAME.apk"
+          if [ -f CHANGELOG.md ]; then
+            awk -v version="[${GITHUB_REF_NAME#v}]" '
+              /^## / { if (found) exit; found = index($0, version) > 0; next }
+              found
+            ' CHANGELOG.md > dist/notes.md
+          fi
+
+      - name: Upload the release files
+        uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Download the release files
+        uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: dist
+
+      # Without a CHANGELOG.md section for the version, GitHub writes the notes from the merged PRs.
+      - name: Create the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if [ -s dist/notes.md ]; then notes=(--notes-file dist/notes.md); else notes=(--generate-notes); fi
+          gh release create "$GITHUB_REF_NAME" "dist/Shelf-$GITHUB_REF_NAME.apk" \
+            --title "Shelf ${GITHUB_REF_NAME#v}" --verify-tag "${notes[@]}"
