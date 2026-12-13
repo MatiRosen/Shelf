@@ -35,7 +35,7 @@ class CatalogExtrasScreenshotTest {
 
     @Test
     @Config(qualifiers = "+land")
-    fun landscapeShowsBothPanes() {
+    fun landscapeShowsOnlyTheGridAcrossTheWidth() {
         compose.setContent {
             ShelfTheme {
                 CatalogListDetail(

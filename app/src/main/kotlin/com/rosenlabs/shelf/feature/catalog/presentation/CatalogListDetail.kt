@@ -3,6 +3,7 @@ package com.rosenlabs.shelf.feature.catalog.presentation
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.material3.adaptive.WindowAdaptiveInfo
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.layout.AnimatedPane
 import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldRole
@@ -23,16 +24,17 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.paging.compose.LazyPagingItems
+import androidx.window.core.layout.WindowSizeClass.Companion.HEIGHT_DP_MEDIUM_LOWER_BOUND
 import com.rosenlabs.shelf.R
 import com.rosenlabs.shelf.core.designsystem.theme.ShelfTheme
 import kotlinx.coroutines.launch
 import java.util.Locale
 
 /**
- * The catalog destination's layout: Material's list-detail pane scaffold. Narrow windows show one pane at a time
- * (the detail covers the list, back returns); wide windows show both. The navigator keeps the selected product id
- * across rotation and folding, and handles predictive back. Stateless apart from the navigator, which tests and
- * screenshots can pass with a history.
+ * The catalog destination's layout: Material's list-detail pane scaffold. Narrow and short windows show one pane at a
+ * time (the detail covers the list, back returns); wide windows show both, as [catalogPaneDirective] decides. The
+ * navigator keeps the selected product id across rotation and folding, and handles predictive back. Stateless apart
+ * from the navigator, which tests and screenshots can pass with a history.
  */
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
@@ -91,28 +93,43 @@ fun CatalogListDetail(
     }
 }
 
-/**
- * The catalog's list-detail navigator, with Material's defaults except for focus. By default the scaffold moves the
- * focus into the pane it navigates to. Going back from the detail on a phone, that lands on the search field, the one
- * thing in the list a finger can focus, and opens the keyboard. So the catalog's scaffold never moves the focus: with
- * a keyboard it stays where the user put it.
- *
- * It cannot depend on the input mode: on a device the first composition reports keyboard input, and the navigator
- * keeps that first directive, because [PaneScaffoldDirective.equals] ignores the focus flag.
- */
+/** The catalog's list-detail navigator, laid out by [catalogPaneDirective] for the current window. */
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 fun rememberCatalogNavigator(
     initialDestinationHistory: List<ThreePaneScaffoldDestinationItem<Int>> =
         listOf(ThreePaneScaffoldDestinationItem(ListDetailPaneScaffoldRole.List)),
 ): ThreePaneScaffoldNavigator<Int> = rememberListDetailPaneScaffoldNavigator(
-    scaffoldDirective = calculatePaneScaffoldDirective(currentWindowAdaptiveInfoV2()).withoutAutoFocus(),
+    scaffoldDirective = catalogPaneDirective(currentWindowAdaptiveInfoV2()),
     initialDestinationHistory = initialDestinationHistory,
 )
 
-/** This layout, without moving the focus to the pane the scaffold navigates to. */
+/**
+ * Material's list-detail layout for [windowAdaptiveInfo], with two changes.
+ *
+ * A short window, under 480 dp tall like a phone in landscape, shows one pane at a time. Beside the detail, the list
+ * pane is about 320 dp wide: the grid gets one column, and its square photo makes a card taller than the window, so
+ * not one product would fit.
+ *
+ * The scaffold never moves the focus. By default it moves the focus into the pane it navigates to. Going back from the
+ * detail on a phone, that lands on the search field, the one thing in the list a finger can focus, and opens the
+ * keyboard. With a keyboard, the focus stays where the user put it. It cannot depend on the input mode: on a device
+ * the first composition reports keyboard input, and the navigator keeps that first directive, because
+ * [PaneScaffoldDirective.equals] ignores the focus flag.
+ */
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
-internal fun PaneScaffoldDirective.withoutAutoFocus() = PaneScaffoldDirective(
+internal fun catalogPaneDirective(windowAdaptiveInfo: WindowAdaptiveInfo): PaneScaffoldDirective {
+    val material = calculatePaneScaffoldDirective(windowAdaptiveInfo)
+    val isShort = !windowAdaptiveInfo.windowSizeClass.isHeightAtLeastBreakpoint(HEIGHT_DP_MEDIUM_LOWER_BOUND)
+    return material.withoutAutoFocus(maxHorizontalPartitions = if (isShort) 1 else material.maxHorizontalPartitions)
+}
+
+/**
+ * This layout with [maxHorizontalPartitions], never moving the focus to the pane the scaffold navigates to. Not named
+ * `copy`: the directive's own `copy` would win, and it keeps the focus flag.
+ */
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+private fun PaneScaffoldDirective.withoutAutoFocus(maxHorizontalPartitions: Int) = PaneScaffoldDirective(
     maxHorizontalPartitions = maxHorizontalPartitions,
     horizontalPartitionSpacerSize = horizontalPartitionSpacerSize,
     maxVerticalPartitions = maxVerticalPartitions,
