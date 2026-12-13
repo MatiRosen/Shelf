@@ -46,7 +46,7 @@ Hooks in `.claude/hooks/`, registered in `.claude/settings.json`. They need Pyth
 | `tests_before_pr.py` | Before `gh pr create` | Blocks the PR while the working tree has uncommitted changes or untracked files, then runs the hook tests and `./gradlew testDebugUnitTest`, and blocks the PR if anything fails |
 | `layer_guard.py` | After every Kotlin edit | Reports imports that break rules 2 and 3 |
 
-What `gitflow_guard.py` counts as a push to `main` or `develop`: a refspec that names them (`develop`, `HEAD:main`, `+refs/heads/develop`); `HEAD`, `@`, no refspec, or a name the shell computes (`$(git branch --show-current)`) while one of them is checked out; `--all`, `--mirror` and `:`, which push every branch; and a refspec glob that matches them. A push of tags alone is allowed. It finds `git` with any global options (`git -C app --no-pager push`) and inside `bash -c`, `eval`, `$(...)` and backticks; quoted text and heredoc bodies are only text, so a message can mention `git push origin main`. It does not check other subcommands that create commits locally (`merge`, `cherry-pick`, `revert`, `rebase`): those commits cannot reach `main` or `develop` on GitHub, because pushing to them is blocked.
+What `gitflow_guard.py` counts as a push to `main` or `develop`: a refspec that names them (`develop`, `HEAD:main`, `+refs/heads/develop`); `HEAD`, `@`, no refspec, or a name the shell computes (`$(git branch --show-current)`) while one of them is checked out; `--all`, `--mirror` and `:`, which push every branch; and a refspec glob that matches them. A push of tags alone is allowed. It finds `git` with any global options (`git -C app --no-pager push`) and inside `bash -c`, `eval`, `$(...)` and backticks; quoted text and heredoc bodies are only text, so a message can mention `git push origin main`. It does not check other subcommands that create commits locally (`merge`, `cherry-pick`, `revert`, `rebase`): those commits cannot reach `main` or `develop` on GitHub, because pushing to them is blocked, here and by the GitHub ruleset (rule 9).
 
 A blocked call explains why: fix the cause and try again. Never work around a hook. Hook changes come with tests: `python -m unittest discover -s .claude/hooks/tests`.
 
@@ -136,6 +136,7 @@ com.rosenlabs.shelf           # app shell: Application, MainActivity, the naviga
 - `main` holds released versions only, each tagged `vX.Y.Z`. `develop` is the integration branch.
 - Work goes in `feature/<short-name>` branches created from `develop`, and goes back through a PR into `develop`. Use `release/X.Y.Z` to prepare a release into `main`, and `hotfix/X.Y.Z` for fixes from `main`.
 - Never commit directly to `main` or `develop`.
+- GitHub enforces this too. A ruleset on `main` and `develop` only lets changes in through a PR, merged with a merge commit once the CI check passes and every review conversation is resolved, and blocks force pushes and deletions. Its bypass list is empty. `gitflow_guard.py` stops Claude's commands on this machine, and the ruleset covers every other way to push.
 - Before merging a PR, run `/review-pr` and fix every blocker and major finding.
 - Merge feature PRs with a merge commit (no squash), so each commit stays in the history.
 - Use [Conventional Commits](https://www.conventionalcommits.org) in English: `feat(cart): ...`, `fix(catalog): ...`, `test: ...`, `build: ...`, `ci: ...`, `docs: ...`, `refactor: ...`, `chore: ...`.
@@ -180,7 +181,7 @@ GitHub Actions, in `.github/`:
 - Only runs on `develop` and `main` save the Gradle cache, and a PR restores its base branch's. The cache key is a hash of the build files (`*.gradle*`, `gradle/libs.versions.toml`, `gradle-wrapper.properties`), so a PR that changes one of them starts from an empty cache.
 - A new push to a PR cancels that PR's older run.
 - To read a red run: `gh run view <id> --log-failed`. To get its reports: `gh run download <id> -n reports`.
-- CI is not a required check: GitHub lets a PR merge with a red run. Check it with `gh pr checks <n>` before merging.
+- `Checks, tests and build`, the `ci.yml` job, is a required check: the ruleset on `main` and `develop` blocks the merge until the PR's run is green. Follow it with `gh pr checks <n> --watch`. The ruleset finds the check by the job's `name`, so renaming the job means updating the ruleset in Settings → Rules. Until then, no PR can merge.
 
 **Release signing.** `app/build.gradle.kts` reads `SHELF_KEYSTORE_PATH`, `SHELF_KEYSTORE_PASSWORD`, `SHELF_KEY_ALIAS` and `SHELF_KEY_PASSWORD` from the environment. With none of them set, `assembleRelease` builds an unsigned APK. With only some of them, every Gradle command fails while configuring (`assembleDebug`, the tests and the IDE sync too) and names the missing ones. `release.yml` sets them from four repository secrets: `SHELF_KEYSTORE_BASE64` (the keystore file in base64: `base64 -w 0 release.jks | gh secret set SHELF_KEYSTORE_BASE64`), `SHELF_KEYSTORE_PASSWORD`, `SHELF_KEY_ALIAS` and `SHELF_KEY_PASSWORD`. It only publishes tags that point to a commit on `main`. Never commit a keystore: `*.jks`, `*.keystore`, `*.p12` and `*.pfx` are ignored.
 
