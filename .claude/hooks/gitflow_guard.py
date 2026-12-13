@@ -5,6 +5,7 @@
 - Blocks commit messages whose subject does not follow Conventional Commits or is longer than 72 characters.
 """
 
+import os
 import re
 import shlex
 import sys
@@ -22,7 +23,15 @@ CONVENTIONAL_SUBJECT = re.compile(
     r"^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)"
     r"(\([a-z0-9][a-z0-9._/-]*\))?!?: \S.*$"
 )
-GIT_SUBCOMMAND = re.compile(r"\bgit(?:\s+-C\s+(?P<dir>\"[^\"]+\"|'[^']+'|\S+))?(?:\s+-c\s+\S+)*\s+(?P<sub>commit|push)\b")
+# Global options git reads before the subcommand (`git -C app --no-pager push`). These take their value as the next
+# word; any other option is a single word (`--no-pager`, `-p`, `--git-dir=.git`).
+GIT_OPTIONS_WITH_VALUE = ("-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env", "--attr-source")
+SHELL_WORD = r"(?:\"[^\"]*\"|'[^']*'|\S+)"
+GIT_OPTION = (
+    r"(?:(?:" + "|".join(map(re.escape, GIT_OPTIONS_WITH_VALUE)) + r")\s+" + SHELL_WORD
+    + r"|-[\w-]+(?:=" + SHELL_WORD + r")?)"
+)
+GIT_SUBCOMMAND = re.compile(r"\bgit(?P<options>(?:\s+" + GIT_OPTION + r")*)\s+(?P<sub>commit|push)\b")
 HEREDOC_START = re.compile(r"<<-?\s*['\"]?(\w+)['\"]?")
 # An unquoted run of these characters is a shell operator: a redirection (`>`, `2>&1`, `<<'EOF'`) when it has `<` or
 # `>`, otherwise the end of a command (`&&`, `;`, `|`, `)`, a newline).
@@ -202,11 +211,21 @@ def push_targets(command: str, push_start: int) -> List[str]:
     return targets
 
 
+def git_directory(git_options: str, repo_dir: str) -> str:
+    """The directory a git command runs in: repo_dir, moved by each `-C <path>` in its global options in turn, as git
+    does (a relative path is relative to the directory before it)."""
+    directory = repo_dir
+    words = command_words(git_options)
+    for option, value in zip(words, words[1:]):
+        if option == "-C":
+            directory = os.path.join(directory, hook_io.native_path(value))
+    return directory
+
+
 def check(command: str, repo_dir: str) -> Optional[str]:
     """Returns the reason to block the command, or None to let it run."""
     for match in GIT_SUBCOMMAND.finditer(mask_literals(command)):
-        quoted_dir = command[match.start("dir"):match.end("dir")] if match.group("dir") else ""
-        target_dir = hook_io.native_path(quoted_dir.strip("\"'")) or repo_dir
+        target_dir = git_directory(command[match.start("options"):match.end("options")], repo_dir)
         if match.group("sub") == "commit":
             problem = check_commit(command, match.start("sub"), target_dir)
         else:

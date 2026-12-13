@@ -134,6 +134,23 @@ class CheckTest(unittest.TestCase):
         problem = gitflow_guard.check(f'git -C "{repo}" commit -m "feat: x"', tempfile.gettempdir())
         self.assertIn("Do not commit on `develop`", problem)
 
+    def test_reads_any_global_options_before_the_subcommand(self):
+        repo = make_repo("develop")
+        for command in (
+            "git --no-pager push origin develop",
+            "git -c x=y -C . push origin develop",
+            "git -p --git-dir=.git --work-tree . --namespace=x --no-replace-objects push",
+            'git --bare -c "user.name=A B" commit -m "feat: x"',
+        ):
+            with self.subTest(command=command):
+                self.assertIn("develop", gitflow_guard.check(command, repo))
+
+    def test_resolves_each_dash_c_against_the_previous_directory_as_git_does(self):
+        repo = Path(make_repo("develop"))
+        self.assertIn("Do not push to `develop`", gitflow_guard.check(f'git -C "{repo.name}" push', str(repo.parent)))
+        command = f'git -C "{repo.parent}" --no-pager -C {repo.name} push'
+        self.assertIn("Do not push to `develop`", gitflow_guard.check(command, tempfile.gettempdir()))
+
     def test_blocks_pushes_to_protected_branches(self):
         repo = make_repo("feature/x")
         for command in ("git push origin main", "git push origin HEAD:develop", "git push origin --delete main"):
