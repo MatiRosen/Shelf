@@ -1,0 +1,58 @@
+# Records the Roborazzi reference images on Linux, never on a developer's machine: Robolectric draws text
+# differently on each OS. The `record-screenshots` label on a pull request records them and commits them to its
+# branch. A push made with GITHUB_TOKEN starts no workflow, so the next push to the branch verifies them (ci.yml).
+name: Record screenshots
+
+on:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  record:
+    name: Record the screenshots
+    # Only for pull requests from this repository: a fork's branch cannot be pushed to.
+    if: >-
+      github.event.label.name == 'record-screenshots' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Check out the pull request's branch
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+
+      - name: Set up the Android build
+        uses: ./.github/actions/setup-android-build
+
+      - name: Record
+        run: ./gradlew recordRoborazziDebug
+
+      - name: Commit the reference images
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/src/test/screenshots
+          if git diff --cached --quiet; then
+            echo "The reference images did not change."
+          else
+            git commit -m "test(screenshots): record the reference images on Linux"
+            git push
+          fi
+
+      - name: Remove the label
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: gh pr edit "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --remove-label record-screenshots

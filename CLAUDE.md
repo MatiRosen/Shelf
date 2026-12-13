@@ -173,7 +173,8 @@ GitHub Actions, in `.github/`:
 
 | Workflow | When | What it does |
 |---|---|---|
-| `ci.yml` | Every PR, and every push to `develop` and `main` | Runs the hook tests, then `./gradlew detekt lint testDebugUnitTest koverVerifyDebug koverHtmlReportDebug assembleDebug --continue`. If something fails, it uploads the test, lint, detekt and Kover reports as the `reports` artifact |
+| `ci.yml` | Every PR, and every push to `develop` and `main` | Runs the hook tests, then `./gradlew detekt lint testDebugUnitTest -Proborazzi.test.verify=true koverVerifyDebug koverHtmlReportDebug assembleDebug --continue`, which also compares every screenshot with its reference image. If something fails, it uploads the test, lint, detekt and Kover reports and the screenshot diffs as the `reports` artifact |
+| `screenshots.yml` | The `record-screenshots` label on a PR from this repository | Records the reference images with `./gradlew recordRoborazziDebug`, commits them to the PR's branch and removes the label. A push made with `GITHUB_TOKEN` starts no workflow, so the next push to the branch verifies them |
 | `release.yml` | A pushed `v*` tag | Builds the signed release APK, checks its signature and that its `versionName` matches the tag, and creates the GitHub Release with the APK and the tag's section of `CHANGELOG.md` |
 
 - Both workflows use `.github/actions/setup-android-build`: JDK 21 (Temurin), Gradle with the `basic` cache of `setup-gradle`, and the `compileSdk` platform when the runner image lacks it. When `compileSdk` changes, change `PLATFORM` there too.

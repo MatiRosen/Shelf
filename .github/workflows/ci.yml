@@ -45,8 +45,11 @@ jobs:
 
       # --continue runs every check even after one fails, so the reports show every problem at once.
       # koverVerifyDebug writes no readable report: koverHtmlReportDebug does.
-      - name: Static analysis, unit tests, coverage and debug build
-        run: ./gradlew detekt lint testDebugUnitTest koverVerifyDebug koverHtmlReportDebug assembleDebug --continue
+      # roborazzi.test.verify compares the screenshots with the references recorded on Linux (screenshots.yml).
+      - name: Static analysis, unit and screenshot tests, coverage and debug build
+        run: >-
+          ./gradlew detekt lint testDebugUnitTest -Proborazzi.test.verify=true
+          koverVerifyDebug koverHtmlReportDebug assembleDebug --continue
 
       # build/reports/ at the root holds the configuration cache and Gradle problems reports.
       - name: Upload the reports
@@ -57,6 +60,7 @@ jobs:
           path: |
             app/build/reports/
             app/build/test-results/
+            app/build/outputs/roborazzi/
             build/reports/
           if-no-files-found: ignore
           retention-days: 14
