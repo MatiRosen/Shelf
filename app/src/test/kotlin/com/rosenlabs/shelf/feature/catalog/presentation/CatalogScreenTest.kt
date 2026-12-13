@@ -8,11 +8,14 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
@@ -171,6 +174,27 @@ class CatalogScreenTest {
     fun `the reference rate offers a retry`() {
         show(CatalogPreviewData.referenceRate(Locale.US))
 
+        compose.onNodeWithTag(CatalogTestTags.RATE_RETRY_BUTTON).performClick()
+
+        assertEquals(listOf(CatalogAction.Refresh), actions)
+    }
+
+    @Test
+    fun `pulling the products down refreshes them`() {
+        show(CatalogPreviewData.products(Locale.US))
+
+        compose.onNodeWithTag(CatalogTestTags.PRODUCT_GRID).performTouchInput { swipeDown() }
+
+        assertEquals(listOf(CatalogAction.Refresh), actions)
+    }
+
+    @Test
+    fun `a cached rate after a failed connection says offline and offers a retry`() {
+        show(CatalogPreviewData.offline(Locale.US))
+
+        // The banner is a container: its text is a child of the tagged node.
+        compose.onNode(hasAnyAncestor(hasTestTag(CatalogTestTags.RATE_LINE)) and hasText("offline", substring = true))
+            .assertIsDisplayed()
         compose.onNodeWithTag(CatalogTestTags.RATE_RETRY_BUTTON).performClick()
 
         assertEquals(listOf(CatalogAction.Refresh), actions)
