@@ -7,6 +7,7 @@ plugins {
   alias(libs.plugins.detekt)
   alias(libs.plugins.kover)
   alias(libs.plugins.room)
+  alias(libs.plugins.roborazzi)
 }
 
 android {
@@ -92,6 +93,11 @@ room {
   schemaDirectory("$projectDir/schemas")
 }
 
+roborazzi {
+  // Reference images. They are recorded on Linux in CI only: Robolectric draws text differently on each OS.
+  outputDir.set(file("src/test/screenshots"))
+}
+
 dependencies {
   val composeBom = platform(libs.androidx.compose.bom)
   implementation(composeBom)
@@ -130,6 +136,7 @@ dependencies {
   testImplementation(libs.androidx.test.ext.junit)
   testImplementation(libs.robolectric)
   testImplementation(libs.roborazzi)
+  testImplementation(libs.roborazzi.accessibility.check)
 
   // Instrumented tests: jUnit rules and runners
   androidTestImplementation(libs.androidx.test.core)
