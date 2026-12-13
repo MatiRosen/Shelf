@@ -138,6 +138,11 @@ dependencies {
   implementation(libs.androidx.room.ktx)
   ksp(libs.androidx.room.compiler)
 
+  // Images: Coil loads FakeStore's product photos over OkHttp
+  implementation(libs.coil.compose)
+  implementation(libs.coil.network.okhttp)
+  testImplementation(libs.coil.test)
+
   // Navigation
   implementation(libs.androidx.navigation.compose)
 

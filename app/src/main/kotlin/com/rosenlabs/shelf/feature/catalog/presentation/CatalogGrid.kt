@@ -1,0 +1,137 @@
+package com.rosenlabs.shelf.feature.catalog.presentation
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridItemScope
+import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import com.rosenlabs.shelf.R
+
+/**
+ * The scrolling part of the catalog: search, chips and rate on top, then the product cards. Columns adapt to the
+ * width (at least 160 dp each), so phones get two and tablets more.
+ */
+@Composable
+internal fun CatalogGrid(
+    state: CatalogUiState,
+    onAction: (CatalogAction) -> Unit,
+    onProductClick: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    selectedProductId: Int? = null,
+) {
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(minSize = 160.dp),
+        modifier = modifier.testTag(CatalogTestTags.PRODUCT_GRID),
+        contentPadding = PaddingValues(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        fullWidthItem(key = "search") {
+            SearchField(state.search, onSearchChange = { onAction(CatalogAction.SearchChanged(it)) })
+        }
+        fullWidthItem(key = "categories") {
+            CategoryChips(
+                chips = state.categories,
+                isAllSelected = state.selectedCategory == null,
+                onCategorySelect = { onAction(CatalogAction.CategorySelected(it)) },
+            )
+        }
+        state.rateLine?.let { rateLine ->
+            fullWidthItem(key = "rate") { RateBanner(rateLine, onRetry = { onAction(CatalogAction.Refresh) }) }
+        }
+        when (val body = state.body) {
+            is CatalogBody.Products -> items(body.items, key = { it.id }) { item ->
+                ProductCard(item, isSelected = item.id == selectedProductId, onClick = { onProductClick(item.id) })
+            }
+            else -> fullWidthItem(key = "no_results") {
+                MessageContent(
+                    text = stringResource(R.string.catalog_no_results),
+                    modifier = Modifier.fillMaxWidth().testTag(CatalogTestTags.NO_RESULTS),
+                    iconRes = R.drawable.ic_search,
+                ) {
+                    OutlinedButton(
+                        onClick = { onAction(CatalogAction.ClearFilters) },
+                        modifier = Modifier.testTag(CatalogTestTags.CLEAR_FILTERS_BUTTON),
+                    ) {
+                        Text(stringResource(R.string.catalog_clear_filters))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Photo, title and price. One TalkBack node that reads the title and the price; the photo is decorative. On wide
+ * screens the product open in the detail pane is highlighted and marked selected.
+ */
+@Composable
+internal fun ProductCard(item: ProductItem, isSelected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val openLabel = stringResource(R.string.catalog_open_product)
+    Card(
+        modifier = modifier
+            .testTag(CatalogTestTags.productItem(item.id))
+            .clip(CardDefaults.shape)
+            .then(if (isSelected) Modifier.semantics { selected = true } else Modifier)
+            .clickable(onClickLabel = openLabel, onClick = onClick),
+        colors = if (isSelected) {
+            CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+        } else {
+            CardDefaults.cardColors()
+        },
+    ) {
+        AsyncImage(
+            model = item.imageUrl,
+            contentDescription = null,
+            modifier = Modifier.fillMaxWidth().aspectRatio(1f).background(Color.White).padding(12.dp),
+            placeholder = painterResource(R.drawable.ic_image),
+            error = painterResource(R.drawable.ic_image),
+            contentScale = ContentScale.Fit,
+        )
+        Column(Modifier.padding(12.dp)) {
+            Text(
+                text = item.title,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 2,
+                minLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = item.priceText,
+                modifier = Modifier.padding(top = 4.dp).testTag(CatalogTestTags.productPrice(item.id)),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+    }
+}
+
+private fun LazyGridScope.fullWidthItem(key: String, content: @Composable LazyGridItemScope.() -> Unit) =
+    item(key = key, span = { GridItemSpan(maxLineSpan) }, content = content)

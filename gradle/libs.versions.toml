@@ -21,6 +21,7 @@ composeRulesDetekt = "0.4.28"
 kover = "0.9.11"
 room = "2.8.5"
 turbine = "1.2.1"
+coil = "3.7.0"
 kotlinxSerialization = "1.13.0"
 retrofit = "3.0.0"
 okhttp = "5.5.1"
@@ -61,6 +62,9 @@ androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "
 androidx-room-ktx = { module = "androidx.room:room-ktx", version.ref = "room" }
 androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
 turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
+coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
+coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version.ref = "coil" }
+coil-test = { module = "io.coil-kt.coil3:coil-test", version.ref = "coil" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "androidGradlePlugin" }
