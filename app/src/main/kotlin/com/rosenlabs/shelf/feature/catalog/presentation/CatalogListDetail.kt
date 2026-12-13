@@ -2,9 +2,13 @@ package com.rosenlabs.shelf.feature.catalog.presentation
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.layout.AnimatedPane
 import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldRole
 import androidx.compose.material3.adaptive.layout.PaneAdaptedValue
+import androidx.compose.material3.adaptive.layout.PaneScaffoldDirective
+import androidx.compose.material3.adaptive.layout.ThreePaneScaffoldDestinationItem
+import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
 import androidx.compose.material3.adaptive.navigation.NavigableListDetailPaneScaffold
 import androidx.compose.material3.adaptive.navigation.ThreePaneScaffoldNavigator
 import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaffoldNavigator
@@ -14,6 +18,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
@@ -36,7 +42,7 @@ fun CatalogListDetail(
     onAction: (CatalogAction) -> Unit,
     onShowProduct: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    navigator: ThreePaneScaffoldNavigator<Int> = rememberListDetailPaneScaffoldNavigator<Int>(),
+    navigator: ThreePaneScaffoldNavigator<Int> = rememberCatalogNavigator(),
 ) {
     val scope = rememberCoroutineScope()
     val selectedId = navigator.currentDestination?.contentKey
@@ -79,6 +85,35 @@ fun CatalogListDetail(
         },
     )
 }
+
+/**
+ * The catalog's list-detail navigator, with Material's defaults except for focus. The scaffold moves the focus into
+ * the pane it navigates to. With touch input that lands on the search field, the one thing in the list a finger can
+ * focus, and opens the keyboard on every return from the detail; so it only moves the focus with a keyboard.
+ */
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+@Composable
+fun rememberCatalogNavigator(
+    initialDestinationHistory: List<ThreePaneScaffoldDestinationItem<Int>> =
+        listOf(ThreePaneScaffoldDestinationItem(ListDetailPaneScaffoldRole.List)),
+): ThreePaneScaffoldNavigator<Int> = rememberListDetailPaneScaffoldNavigator(
+    scaffoldDirective = calculatePaneScaffoldDirective(currentWindowAdaptiveInfoV2())
+        .withAutoFocusFor(LocalInputModeManager.current.inputMode),
+    initialDestinationHistory = initialDestinationHistory,
+)
+
+/** This layout, moving the focus to the pane the scaffold navigates to only when [inputMode] is a keyboard. */
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+internal fun PaneScaffoldDirective.withAutoFocusFor(inputMode: InputMode) = PaneScaffoldDirective(
+    maxHorizontalPartitions = maxHorizontalPartitions,
+    horizontalPartitionSpacerSize = horizontalPartitionSpacerSize,
+    maxVerticalPartitions = maxVerticalPartitions,
+    verticalPartitionSpacerSize = verticalPartitionSpacerSize,
+    defaultPanePreferredWidth = defaultPanePreferredWidth,
+    defaultPanePreferredHeight = defaultPanePreferredHeight,
+    excludedBounds = excludedBounds,
+    shouldAutoFocusCurrentDestination = inputMode == InputMode.Keyboard,
+)
 
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @PreviewScreenSizes

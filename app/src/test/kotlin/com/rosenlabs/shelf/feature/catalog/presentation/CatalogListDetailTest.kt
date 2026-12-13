@@ -1,7 +1,10 @@
 package com.rosenlabs.shelf.feature.catalog.presentation
 
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.material3.adaptive.layout.PaneScaffoldDirective
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -10,6 +13,8 @@ import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.rosenlabs.shelf.core.designsystem.theme.ShelfTheme
 import com.rosenlabs.shelf.core.testing.FakeImagesRule
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -54,6 +59,30 @@ class CatalogListDetailTest {
         compose.onNodeWithTag(CatalogTestTags.SCREEN).assertDoesNotExist()
         compose.onNodeWithTag(ProductDetailTestTags.BACK_BUTTON).performClick()
         compose.onNodeWithTag(CatalogTestTags.SCREEN).assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = RobolectricDeviceQualifiers.Pixel7)
+    fun `on a phone, going back from the detail leaves the search field without focus`() {
+        show()
+        compose.onNodeWithTag(CatalogTestTags.productItem(1)).performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithTag(ProductDetailTestTags.BACK_BUTTON).performClick()
+        compose.waitForIdle() // The scaffold moves the focus on the test clock.
+
+        // A focused search field opens the keyboard, which nobody asked for.
+        compose.onNodeWithTag(CatalogTestTags.SEARCH_FIELD).assertIsNotFocused()
+    }
+
+    @Test
+    fun `the focus follows the navigation only with a keyboard, and the layout stays the same`() {
+        val directive = PaneScaffoldDirective.Default
+
+        assertFalse(directive.withAutoFocusFor(InputMode.Touch).shouldAutoFocusCurrentDestination)
+        assertTrue(directive.withAutoFocusFor(InputMode.Keyboard).shouldAutoFocusCurrentDestination)
+        // equals compares every layout value and leaves the focus flag out.
+        assertEquals(directive, directive.withAutoFocusFor(InputMode.Touch))
     }
 
     @Test
