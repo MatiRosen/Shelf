@@ -7,6 +7,7 @@ import com.rosenlabs.shelf.core.database.DatabaseConverters
 import com.rosenlabs.shelf.feature.catalog.data.CatalogDatabase
 import com.rosenlabs.shelf.feature.catalog.data.ProductDao
 import com.rosenlabs.shelf.feature.catalog.data.ProductEntity
+import com.rosenlabs.shelf.feature.catalog.data.ProductSearchDao
 import com.rosenlabs.shelf.feature.exchangerate.data.ExchangeRateDao
 import com.rosenlabs.shelf.feature.exchangerate.data.ExchangeRateDatabase
 import com.rosenlabs.shelf.feature.exchangerate.data.ExchangeRateEntity
@@ -19,5 +20,6 @@ import com.rosenlabs.shelf.feature.exchangerate.data.ExchangeRateEntity
 @TypeConverters(DatabaseConverters::class)
 abstract class ShelfDatabase : RoomDatabase(), CatalogDatabase, ExchangeRateDatabase {
     abstract override fun productDao(): ProductDao
+    abstract override fun productSearchDao(): ProductSearchDao
     abstract override fun exchangeRateDao(): ExchangeRateDao
 }

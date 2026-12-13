@@ -6,6 +6,7 @@ import androidx.room.Query
 import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
+/** Keeps the cached products: replaces them after a refresh and observes them. */
 @Dao
 abstract class ProductDao {
 
@@ -27,4 +28,5 @@ abstract class ProductDao {
 
     @Insert
     abstract suspend fun insertAll(products: List<ProductEntity>)
+
 }
