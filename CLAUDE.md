@@ -177,11 +177,12 @@ GitHub Actions, in `.github/`:
 | `release.yml` | A pushed `v*` tag | Builds the signed release APK, checks its signature and that its `versionName` matches the tag, and creates the GitHub Release with the APK and the tag's section of `CHANGELOG.md` |
 
 - Both workflows use `.github/actions/setup-android-build`: JDK 21 (Temurin), Gradle with the `basic` cache of `setup-gradle`, and the `compileSdk` platform when the runner image lacks it. When `compileSdk` changes, change `PLATFORM` there too.
-- Only runs on `develop` and `main` save the Gradle cache. A new push to a PR cancels that PR's older run.
+- Only runs on `develop` and `main` save the Gradle cache, and a PR restores its base branch's. The cache key is a hash of the build files (`*.gradle*`, `gradle/libs.versions.toml`, `gradle-wrapper.properties`), so a PR that changes one of them starts from an empty cache.
+- A new push to a PR cancels that PR's older run.
 - To read a red run: `gh run view <id> --log-failed`. To get its reports: `gh run download <id> -n reports`.
 - CI is not a required check: GitHub lets a PR merge with a red run. Check it with `gh pr checks <n>` before merging.
 
-**Release signing.** `app/build.gradle.kts` reads `SHELF_KEYSTORE_PATH`, `SHELF_KEYSTORE_PASSWORD`, `SHELF_KEY_ALIAS` and `SHELF_KEY_PASSWORD` from the environment. With none of them set, `assembleRelease` builds an unsigned APK; with only some, the build fails and names the missing ones. `release.yml` sets them from four repository secrets: `SHELF_KEYSTORE_BASE64` (the keystore file in base64), `SHELF_KEYSTORE_PASSWORD`, `SHELF_KEY_ALIAS` and `SHELF_KEY_PASSWORD`. Never commit a keystore: `*.jks` and `*.keystore` are ignored.
+**Release signing.** `app/build.gradle.kts` reads `SHELF_KEYSTORE_PATH`, `SHELF_KEYSTORE_PASSWORD`, `SHELF_KEY_ALIAS` and `SHELF_KEY_PASSWORD` from the environment. With none of them set, `assembleRelease` builds an unsigned APK. With only some of them, every Gradle command fails while configuring (`assembleDebug`, the tests and the IDE sync too) and names the missing ones. `release.yml` sets them from four repository secrets: `SHELF_KEYSTORE_BASE64` (the keystore file in base64: `base64 -w 0 release.jks | gh secret set SHELF_KEYSTORE_BASE64`), `SHELF_KEYSTORE_PASSWORD`, `SHELF_KEY_ALIAS` and `SHELF_KEY_PASSWORD`. It only publishes tags that point to a commit on `main`. Never commit a keystore: `*.jks` and `*.keystore` are ignored.
 
 ## Definition of done
 
