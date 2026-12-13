@@ -2,7 +2,14 @@ package com.rosenlabs.shelf.feature.catalog.presentation
 
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.layout.PaneScaffoldDirective
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -14,7 +21,6 @@ import com.rosenlabs.shelf.core.designsystem.theme.ShelfTheme
 import com.rosenlabs.shelf.core.testing.FakeImagesRule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -76,13 +82,39 @@ class CatalogListDetailTest {
     }
 
     @Test
-    fun `the focus follows the navigation only with a keyboard, and the layout stays the same`() {
+    @Config(qualifiers = RobolectricDeviceQualifiers.Pixel7)
+    fun `the search field stays without focus when the first composition reports keyboard input`() {
+        // On a device the first composition reports keyboard input, even when a tap opened the app.
+        val inputMode = FakeInputModeManager(InputMode.Keyboard)
+        compose.setContent {
+            CompositionLocalProvider(LocalInputModeManager provides inputMode) {
+                ShelfTheme {
+                    CatalogListDetail(
+                        catalogState = CatalogPreviewData.products(Locale.US),
+                        detailState = CatalogPreviewData.detail(Locale.US),
+                        onAction = {},
+                        onShowProduct = {},
+                    )
+                }
+            }
+        }
+        inputMode.inputMode = InputMode.Touch
+
+        compose.onNodeWithTag(CatalogTestTags.productItem(1)).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag(ProductDetailTestTags.BACK_BUTTON).performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithTag(CatalogTestTags.SEARCH_FIELD).assertIsNotFocused()
+    }
+
+    @Test
+    fun `the catalog's scaffold never moves the focus, and its layout stays Material's`() {
         val directive = PaneScaffoldDirective.Default
 
-        assertFalse(directive.withAutoFocusFor(InputMode.Touch).shouldAutoFocusCurrentDestination)
-        assertTrue(directive.withAutoFocusFor(InputMode.Keyboard).shouldAutoFocusCurrentDestination)
+        assertFalse(directive.withoutAutoFocus().shouldAutoFocusCurrentDestination)
         // equals compares every layout value and leaves the focus flag out.
-        assertEquals(directive, directive.withAutoFocusFor(InputMode.Touch))
+        assertEquals(directive, directive.withoutAutoFocus())
     }
 
     @Test
@@ -98,5 +130,16 @@ class CatalogListDetailTest {
         compose.onNodeWithTag(CatalogTestTags.SCREEN).assertIsDisplayed()
         compose.onNodeWithTag(ProductDetailTestTags.CONTENT).assertIsDisplayed()
         compose.onNodeWithTag(ProductDetailTestTags.BACK_BUTTON).assertDoesNotExist()
+    }
+}
+
+/** An input mode the test sets, as Compose's own manager does when the device changes between touch and keys. */
+private class FakeInputModeManager(initial: InputMode) : InputModeManager {
+    override var inputMode by mutableStateOf(initial)
+
+    @ExperimentalComposeUiApi
+    override fun requestInputMode(inputMode: InputMode): Boolean {
+        this.inputMode = inputMode
+        return true
     }
 }
