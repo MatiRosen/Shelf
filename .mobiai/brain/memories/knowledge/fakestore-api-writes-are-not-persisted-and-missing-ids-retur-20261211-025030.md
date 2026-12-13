@@ -6,7 +6,7 @@
 - platform: android
 - area: fakestore_api
 - date: 2026-12-11
-- verified: 2026-12-11
+- verified: 2026-12-13
 
 Verified against https://fakestoreapi.com on 2026-12-10.
 
@@ -16,5 +16,6 @@ Verified against https://fakestoreapi.com on 2026-12-10.
 - `PUT /products/{id}` echoes the request body only (for example `{"id":1,"price":999}`). The product does not change.
 - `GET /products/21` (an id that does not exist) answers **HTTP 200 with an empty body**, not 404. A Retrofit call typed as non-null `ProductDto` fails while parsing, so the client has to treat an empty body as "not found".
 - `GET /carts` returns 7 carts with `products[].productId` and `quantity`. This is the only sales-like data the API has.
+- There is no server-side paging or search. `GET /products?limit=5` returns 5 products, but `offset`, `page`, `skip`, `title` and `q` are ignored (checked on 2026-12-13). A large catalog has to be paged, searched and sorted locally.
 
 Consequence: anything the app creates or edits (products, prices, stock) has to live in the local database. The API can only seed the catalog.

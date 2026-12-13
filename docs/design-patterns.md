@@ -31,8 +31,11 @@ is, why it is there and where it comes from. Each class also names its pattern i
 
 ## Observer
 
-- **Where:** the `Flow`s of `ProductRepository`, `ExchangeRateRepository` and their Room DAOs, collected by the use
-  cases and the ViewModels.
+- **Where:** the `Flow`s of `ProductRepository` (`observeChanges`, fed by Room's `InvalidationTracker`, and
+  `observeProduct`), of `ExchangeRateRepository` and of their Room DAOs, collected by the use cases and the ViewModels.
+  `ObserveCatalogSnapshotsUseCase` turns each change of the products or the rate into a new `CatalogSnapshot`, and the
+  catalog's paging source reloads from it.
 - **Why:** the screens subscribe to Room and are told about every change, whether it came from a refresh or, later,
-  from the cart. Nothing polls and nothing has to remember to update the UI.
+  from the cart. Nothing polls and nothing has to remember to update the UI. The catalog's signal carries no products:
+  it says that something changed, and the list reloads only the pages around the user.
 - **Source:** [Observer](https://refactoring.guru/es/design-patterns/observer).
