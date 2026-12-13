@@ -60,6 +60,16 @@ class PresentationRulesTest(unittest.TestCase):
     def test_rejects_network_and_database_libraries(self):
         self.assertIn("network or database", layer_guard.violations(self.path, source("androidx.room.Dao"))[0])
 
+    def test_rejects_the_database_and_network_in_core(self):
+        for imported in ("com.rosenlabs.shelf.core.database.ShelfDatabase",
+                         "com.rosenlabs.shelf.core.network.FakeStoreApi"):
+            with self.subTest(imported=imported):
+                self.assertIn("network or database", layer_guard.violations(self.path, source(imported))[0])
+
+    def test_allows_the_rest_of_core(self):
+        imports = ("com.rosenlabs.shelf.core.designsystem.theme.ShelfTheme", "com.rosenlabs.shelf.core.domain.Money")
+        self.assertEqual([], layer_guard.violations(self.path, source(*imports)))
+
 
 class CrossFeatureAndCoreRulesTest(unittest.TestCase):
     def test_rejects_another_features_internals(self):

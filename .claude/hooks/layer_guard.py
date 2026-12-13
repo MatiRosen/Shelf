@@ -5,7 +5,8 @@ minutes later in a test run. Rules (CLAUDE.md rules 2 and 3):
 
 - `domain` is pure Kotlin. It may import other domain code, `core.domain` and `javax.inject`, and nothing from Android,
   Room, Retrofit, OkHttp, serialization or Hilt.
-- `presentation` talks to the domain only: no `data` or `di` packages and no network or database libraries.
+- `presentation` talks to the domain only: no `data` or `di` packages and no network or database code, neither the
+  libraries nor `core.database` and `core.network`.
 - `data` never imports `presentation`.
 - A feature never imports another feature's `data`, `presentation` or `di`.
 - `core` never imports a feature.
@@ -28,7 +29,9 @@ OWN_FEATURE_IMPORT = re.compile(rf"^{re.escape(ROOT_PACKAGE)}\.feature\.(?P<feat
 FRAMEWORK_PREFIXES = (
     "android.", "androidx.", "dagger.", "retrofit2.", "okhttp3.", "kotlinx.serialization.", "coil3.", "com.google.",
 )
-PRESENTATION_FORBIDDEN_LIBRARIES = ("retrofit2.", "okhttp3.", "androidx.room.")
+PRESENTATION_FORBIDDEN_PREFIXES = (
+    "retrofit2.", "okhttp3.", "androidx.room.", f"{ROOT_PACKAGE}.core.database.", f"{ROOT_PACKAGE}.core.network.",
+)
 
 
 def location(path: str) -> Optional[Tuple[str, Optional[str], Optional[str]]]:
@@ -65,8 +68,8 @@ def import_violation(kind: str, feature: Optional[str], layer: Optional[str], im
     if layer == "presentation":
         if own and own.group("layer") in ("data", "di"):
             return f"presentation must not import {own.group('layer')}; go through the domain"
-        if imported.startswith(PRESENTATION_FORBIDDEN_LIBRARIES):
-            return "presentation must not use network or database libraries"
+        if imported.startswith(PRESENTATION_FORBIDDEN_PREFIXES):
+            return "presentation must not use network or database code"
     if layer == "data" and own and own.group("layer") == "presentation":
         return "data must not import presentation"
     return None

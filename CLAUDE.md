@@ -82,13 +82,14 @@ These apply to every task and are checked in every PR review.
 - Dependencies point inward: `presentation → domain ← data`.
 - `domain` is pure Kotlin: no Android, Room, Retrofit or Hilt imports. It holds models, repository interfaces and use cases.
 - `data` implements the domain interfaces. DTOs and entities never leave `data`: map them to domain models at the boundary.
-- `presentation` has the ViewModels, UI state and composables. It only talks to the domain.
+- `presentation` has the ViewModels, UI state and composables. It only talks to the domain, never to `data`,
+  `core.database` or `core.network`.
 - Each screen's ViewModel exposes one immutable `UiState` as a `StateFlow`. User actions reach it as function calls.
 
 ### 3. Package structure
 
 ```
-com.rosenlabs.shelf
+com.rosenlabs.shelf           # app shell: Application, MainActivity, the navigation graph
 ├── core/                     # shared infrastructure: database, network, design system, dispatchers, logging
 └── feature/
     └── <feature>/            # catalog, cart, ...
@@ -98,6 +99,7 @@ com.rosenlabs.shelf
         └── di/               # Hilt modules for this feature
 ```
 
+- Only the app shell lives in the root package. It wires the features together, so it may import any of them.
 - A feature never imports another feature's `data` or `presentation`. When two features need the same thing, it goes to `core` or behind a domain interface.
 - Architecture tests (Konsist) enforce these rules. A new rule gets a new architecture test.
 
@@ -157,14 +159,16 @@ com.rosenlabs.shelf
 
 ```bash
 ./gradlew assembleDebug        # build
-./gradlew testDebugUnitTest    # unit, Robolectric and Compose UI tests on the JVM
+./gradlew testDebugUnitTest    # unit, Robolectric, Compose UI and architecture tests on the JVM
 ./gradlew lint                 # Android lint
+./gradlew detekt               # Kotlin and Compose static analysis (config/detekt/detekt.yml)
+./gradlew koverVerifyDebug     # at least 80% line coverage; koverHtmlReportDebug writes the report
 ```
 
 ## Definition of done
 
 - Tests written first, and every test passes.
-- The build, lint and architecture tests are green.
+- The build, lint, detekt, the architecture tests and the coverage check are green.
 - New UI has test tags and content descriptions. It works in dark mode, in Spanish and English, and on phone and tablet, with screenshot tests for each.
 - New patterns are in `docs/design-patterns.md`. New decisions and knowledge are in the Brain.
 - The work is on a `feature/*` branch, in a PR to `develop` with a clear description.
