@@ -2,7 +2,7 @@
 
 - id: ci-gradle-cache-uses-the-basic-provider-until-the-owner-choo-20261213-062618
 - type: architecture_decision
-- status: temporary
+- status: deprecated
 - platform: android
 - area: ci
 - date: 2026-12-13
