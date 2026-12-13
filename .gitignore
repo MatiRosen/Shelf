@@ -26,3 +26,5 @@ __pycache__/
 # Release keystores never go in the repository: CI gets the keystore from a secret
 *.jks
 *.keystore
+*.p12
+*.pfx
