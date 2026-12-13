@@ -125,6 +125,13 @@ dependencies {
   // Navigation
   implementation(libs.androidx.navigation.compose)
 
+  // Networking: Retrofit with kotlinx.serialization on OkHttp
+  implementation(libs.kotlinx.serialization.json)
+  implementation(libs.retrofit)
+  implementation(libs.retrofit.converter.kotlinx.serialization)
+  implementation(libs.okhttp)
+  testImplementation(libs.okhttp.mockwebserver)
+
   // Dependency injection. Hilt 2.61 reads Kotlin metadata with kotlin-metadata-jvm 2.3, which cannot read
   // Kotlin 2.5 classes; the newer version on the KSP classpath replaces it.
   implementation(libs.hilt.android)
