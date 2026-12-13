@@ -14,4 +14,6 @@ With Material's default directive, a phone in landscape (964 x 434 dp) showed th
 
 `catalogPaneDirective` keeps Material's layout but allows one horizontal pane when the window is under `HEIGHT_DP_MEDIUM_LOWER_BOUND` (480 dp). On that phone the grid then takes the whole width, five columns with cards about 270 dp tall, and the detail opens on its own screen. Tablets keep Material's layout (two panes, or three partitions on large widths).
 
+The detail, which then takes the whole window, puts its photo on the left and the text on the right when the window is at least 600 dp wide and under 480 dp tall (961efe3), so the title and the price show without scrolling. The width condition keeps a small phone in portrait (Robolectric's default device is 320 x 470 dp) stacked.
+
 Options the owner turned down: keeping two panes with the list as rows (a second card design, and the detail beside it stays cramped), and shrinking the photo in short windows (one product at a time).
