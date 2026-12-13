@@ -48,6 +48,7 @@ jobs:
       - name: Static analysis, unit tests, coverage and debug build
         run: ./gradlew detekt lint testDebugUnitTest koverVerifyDebug koverHtmlReportDebug assembleDebug --continue
 
+      # build/reports/ at the root holds the configuration cache and Gradle problems reports.
       - name: Upload the reports
         if: failure()
         uses: actions/upload-artifact@v7
@@ -56,5 +57,6 @@ jobs:
           path: |
             app/build/reports/
             app/build/test-results/
+            build/reports/
           if-no-files-found: ignore
           retention-days: 14
