@@ -15,6 +15,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import hook_io  # noqa: E402
 
 PROTECTED_BRANCHES = {"main", "develop"}
+# A refspec with one of these names pushes the branch that is checked out (`git push origin HEAD`).
+CURRENT_BRANCH_NAMES = {"HEAD", "@"}
 MAX_SUBJECT_LENGTH = 72
 CONVENTIONAL_SUBJECT = re.compile(
     r"^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)"
@@ -158,7 +160,10 @@ def commit_subject(command: str, commit_start: int) -> Optional[str]:
 
 
 def push_targets(command: str, push_start: int) -> List[str]:
-    """The branch names a `git push` writes to, taken from its refspecs (`main`, `HEAD:main`, `+develop`)."""
+    """The branch names a `git push` writes to, taken from its refspecs (`main`, `HEAD:main`, `+develop`).
+
+    `HEAD` and `@` come back as they are: they name the current branch, which the caller resolves.
+    """
     tokens = tokens_of(command[push_start:])[1:]  # skip "push"
     positional = []
     for token in tokens:
@@ -207,10 +212,10 @@ def check_push(command: str, push_start: int, repo_dir: str) -> Optional[str]:
     segment_tokens = tokens_of(command[push_start:])
     if "--tags" in segment_tokens:
         return None
-    targets = push_targets(command, push_start)
-    if not targets:
+    targets = push_targets(command, push_start) or ["HEAD"]  # no refspec: git pushes the current branch
+    if any(target in CURRENT_BRANCH_NAMES for target in targets):
         current = hook_io.git(repo_dir, "rev-parse", "--abbrev-ref", "HEAD")
-        targets = [current] if current else []
+        targets = [current if target in CURRENT_BRANCH_NAMES else target for target in targets]
     protected = [target for target in targets if target in PROTECTED_BRANCHES]
     if protected:
         return (

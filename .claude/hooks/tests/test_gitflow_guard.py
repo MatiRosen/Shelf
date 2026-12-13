@@ -132,6 +132,13 @@ class CheckTest(unittest.TestCase):
     def test_blocks_a_bare_push_from_a_protected_branch(self):
         self.assertIn("Do not push to `main`", gitflow_guard.check("git push", make_repo("main")))
 
+    def test_resolves_head_and_at_to_the_current_branch(self):
+        repo = make_repo("develop")
+        for command in ("git push -u origin HEAD", "git push origin @", "git push origin +HEAD", "git push origin @:main"):
+            with self.subTest(command=command):
+                self.assertIn("Do not push to", gitflow_guard.check(command, repo))
+        self.assertIsNone(gitflow_guard.check("git push -u origin HEAD", make_repo("feature/x")))
+
     def test_allows_feature_branch_and_tag_pushes(self):
         repo = make_repo("feature/x")
         for command in ("git push -u origin feature/x", "git push origin v1.0.0", "git push --tags"):
