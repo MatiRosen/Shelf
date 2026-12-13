@@ -2,6 +2,7 @@ package com.rosenlabs.shelf
 
 import android.content.Context
 import androidx.room.Room
+import com.rosenlabs.shelf.feature.catalog.data.CatalogDatabase
 import com.rosenlabs.shelf.feature.exchangerate.data.ExchangeRateDatabase
 import dagger.Module
 import dagger.Provides
@@ -21,6 +22,9 @@ object DatabaseModule {
     @Singleton
     fun database(@ApplicationContext context: Context): ShelfDatabase =
         Room.databaseBuilder(context, ShelfDatabase::class.java, DATABASE_NAME).build()
+
+    @Provides
+    fun catalogDatabase(database: ShelfDatabase): CatalogDatabase = database
 
     @Provides
     fun exchangeRateDatabase(database: ShelfDatabase): ExchangeRateDatabase = database
