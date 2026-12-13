@@ -2,6 +2,7 @@ package com.rosenlabs.shelf.feature.exchangerate.data
 
 import com.rosenlabs.shelf.core.network.toExactDecimal
 import com.rosenlabs.shelf.feature.exchangerate.domain.DollarQuote
+import com.rosenlabs.shelf.feature.exchangerate.domain.ExchangeRate
 import kotlin.time.Instant
 
 /*
@@ -19,3 +20,9 @@ fun DollarQuoteDto.toDomain(): DollarQuote = DollarQuote(
     stale = stale,
     lastSeenAt = lastSeenAt?.let(Instant::parseOrNull),
 )
+
+fun ExchangeRate.Live.toEntity(): ExchangeRateEntity =
+    ExchangeRateEntity(arsPerUsd = arsPerUsd, provider = provider, fetchedAt = fetchedAt)
+
+fun ExchangeRateEntity.toDomain(): ExchangeRate.Live =
+    ExchangeRate.Live(arsPerUsd = arsPerUsd, provider = provider, fetchedAt = fetchedAt)
