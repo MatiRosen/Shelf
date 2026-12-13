@@ -42,9 +42,11 @@ Hooks in `.claude/hooks/`, registered in `.claude/settings.json`. They need Pyth
 
 | Hook | When | What it does |
 |---|---|---|
-| `gitflow_guard.py` | Before every Bash call | Blocks commits on `main` or `develop`, pushes to them, and commit subjects that are not Conventional Commits or are longer than 72 characters |
-| `tests_before_pr.py` | Before `gh pr create` | Runs the hook tests and `./gradlew testDebugUnitTest`, and blocks the PR if anything fails |
+| `gitflow_guard.py` | Before every Bash call | Blocks `git commit` on `main` or `develop` (except to conclude a merge), `git push` to them in any refspec form, and commit subjects that are not Conventional Commits or are longer than 72 characters |
+| `tests_before_pr.py` | Before `gh pr create` | Blocks the PR while the working tree has uncommitted changes or untracked files, then runs the hook tests and `./gradlew testDebugUnitTest`, and blocks the PR if anything fails |
 | `layer_guard.py` | After every Kotlin edit | Reports imports that break rules 2 and 3 |
+
+What `gitflow_guard.py` counts as a push to `main` or `develop`: a refspec that names them (`develop`, `HEAD:main`, `+refs/heads/develop`); `HEAD`, `@`, no refspec, or a name the shell computes (`$(git branch --show-current)`) while one of them is checked out; `--all`, `--mirror` and `:`, which push every branch; and a refspec glob that matches them. A push of tags alone is allowed. It finds `git` with any global options (`git -C app --no-pager push`) and inside `bash -c`, `eval`, `$(...)` and backticks; quoted text and heredoc bodies are only text, so a message can mention `git push origin main`. It does not check other subcommands that create commits locally (`merge`, `cherry-pick`, `revert`, `rebase`): those commits cannot reach `main` or `develop` on GitHub, because pushing to them is blocked.
 
 A blocked call explains why: fix the cause and try again. Never work around a hook. Hook changes come with tests: `python -m unittest discover -s .claude/hooks/tests`.
 

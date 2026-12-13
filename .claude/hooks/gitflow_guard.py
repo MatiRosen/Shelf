@@ -1,8 +1,18 @@
 """PreToolUse hook (Bash): keeps git flow and Conventional Commits.
 
 - Blocks `git commit` on `main` or `develop`, unless it concludes a merge.
-- Blocks `git push` to `main` or `develop`. Those branches only change through pull requests. Tags can be pushed.
+- Blocks `git push` to `main` or `develop`, in any refspec form. Those branches only change through pull requests.
+  A refspec that names them counts (`develop`, `HEAD:main`, `+refs/heads/develop`); so do `HEAD`, `@`, no refspec and
+  a name the shell computes (`$(git branch --show-current)`) while one of them is checked out; `--all`, `--mirror`
+  and `:`, which push every branch; and a refspec glob that matches them. A push of tags alone is allowed.
 - Blocks commit messages whose subject does not follow Conventional Commits or is longer than 72 characters.
+
+`git` is found with any global options (`git -C app --no-pager push`) and inside `bash -c`, `eval`, `$(...)` and
+backticks. Quoted text and heredoc bodies are only text, so a commit message or a PR body can mention
+`git push origin main`.
+
+Other subcommands that create commits locally (`merge`, `cherry-pick`, `revert`, `rebase`) are not checked: those
+commits cannot reach `main` or `develop` on GitHub, because pushing to them is blocked.
 """
 
 import fnmatch
