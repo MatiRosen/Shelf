@@ -121,6 +121,11 @@ class PushTargetsTest(unittest.TestCase):
     def test_no_refspec(self):
         self.assertEqual([], self.targets("git push"))
 
+    def test_every_branch_is_a_wildcard(self):
+        self.assertEqual(["*"], self.targets("git push --all"))
+        self.assertEqual(["*"], self.targets("git push origin :"))
+        self.assertEqual(["*", "feature/*"], self.targets("git push origin refs/heads/*:refs/heads/* feature/*"))
+
     def test_leaves_out_redirections(self):
         self.assertEqual(["feature/x"], self.targets("git push origin feature/x 2>&1 > push.log"))
         self.assertEqual([], self.targets("git push 2>&1 | tail -3"))
@@ -205,6 +210,20 @@ class CheckTest(unittest.TestCase):
         for command in ("git push --tags", "git push origin --tags", "git push origin v1.0.0"):
             with self.subTest(command=command):
                 self.assertIsNone(gitflow_guard.check(command, repo))
+
+    def test_blocks_pushes_that_update_every_branch(self):
+        repo = make_repo("feature/x")
+        for command in (
+            "git push --all",
+            "git push origin --branches",
+            "git push --mirror origin",
+            "git push origin :",
+            "git push origin +:",
+            "git push origin 'refs/heads/*:refs/heads/*'",
+        ):
+            with self.subTest(command=command):
+                self.assertIn("Do not push to", gitflow_guard.check(command, repo))
+        self.assertIsNone(gitflow_guard.check("git push origin 'refs/heads/feature/*'", repo))
 
     def test_redirections_and_option_values_are_not_refspecs(self):
         repo = make_repo("develop")

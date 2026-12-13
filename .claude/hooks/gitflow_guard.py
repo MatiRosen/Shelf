@@ -5,6 +5,7 @@
 - Blocks commit messages whose subject does not follow Conventional Commits or is longer than 72 characters.
 """
 
+import fnmatch
 import os
 import re
 import shlex
@@ -40,6 +41,8 @@ SHELL_OPERATOR_CHARS = "();<>|&`\n"
 # Any other letter takes the rest of the word as its value, or the next word when it is last. That includes `-S` and
 # `-u`: their value is optional and has to be glued to them, so `-Sm "x"` signs with the key id "m" and gives no message.
 COMMIT_FLAGS_WITHOUT_VALUE = set("aeinopqsvz")
+# Options of `git push` that push every local branch, main and develop included.
+PUSH_EVERY_BRANCH_OPTIONS = {"--all", "--branches", "--mirror"}
 # Options of `git push` whose value is the next word, so that word is neither the remote nor a refspec.
 PUSH_OPTIONS_WITH_VALUE = {"-o", "--push-option", "--repo", "--receive-pack", "--exec"}
 # A quoted string right after these runs as a command, so its content is checked instead of masked.
@@ -244,7 +247,8 @@ def push_arguments(command: str, push_start: int) -> List[str]:
 def push_targets(command: str, push_start: int) -> List[str]:
     """The branch names a `git push` writes to, taken from its refspecs (`main`, `HEAD:main`, `+develop`).
 
-    `HEAD` and `@` come back as they are: they name the current branch, which the caller resolves.
+    `HEAD` and `@` come back as they are: they name the current branch, which the caller resolves. A name can be a
+    pattern: `*` for a push of every branch (`--all`, the matching refspec `:`), or a refspec glob such as `feature/*`.
     """
     arguments = push_arguments(command, push_start)
     positional = [
@@ -253,10 +257,11 @@ def push_targets(command: str, push_start: int) -> List[str]:
         if not argument.startswith("-") and (index == 0 or arguments[index - 1] not in PUSH_OPTIONS_WITH_VALUE)
     ]
     refspecs = positional[1:]  # the first positional argument is the remote
-    targets = []
+    targets = ["*"] if any(argument in PUSH_EVERY_BRANCH_OPTIONS for argument in arguments) else []
     for refspec in refspecs:
-        destination = refspec.lstrip("+").split(":")[-1]
-        targets.append(destination.replace("refs/heads/", ""))
+        source, _, destination = refspec.lstrip("+").partition(":")
+        destination = (destination or source).replace("refs/heads/", "")
+        targets.append(destination or "*")  # `:` alone pushes every branch that exists on both sides
     return targets
 
 
@@ -306,7 +311,11 @@ def check_push(command: str, push_start: int, repo_dir: str) -> Optional[str]:
     if any(target in CURRENT_BRANCH_NAMES for target in targets):
         current = hook_io.git(repo_dir, "rev-parse", "--abbrev-ref", "HEAD")
         targets = [current if target in CURRENT_BRANCH_NAMES else target for target in targets]
-    protected = [target for target in targets if target in PROTECTED_BRANCHES]
+    protected = [
+        branch
+        for branch in sorted(PROTECTED_BRANCHES)
+        if any(target and fnmatch.fnmatchcase(branch, target) for target in targets)
+    ]
     if protected:
         return (
             f"Do not push to `{protected[0]}`. Push a feature/release/hotfix branch and open a pull request "
