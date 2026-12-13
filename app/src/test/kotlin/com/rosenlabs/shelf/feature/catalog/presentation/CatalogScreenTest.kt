@@ -4,22 +4,29 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.rosenlabs.shelf.core.designsystem.theme.ShelfTheme
 import com.rosenlabs.shelf.core.domain.DataError
 import com.rosenlabs.shelf.core.testing.FakeImagesRule
 import com.rosenlabs.shelf.feature.catalog.domain.ProductSort
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 import java.util.Locale
 
 @RunWith(AndroidJUnit4::class)
@@ -87,6 +94,17 @@ class CatalogScreenTest {
         compose.onNodeWithTag(CatalogTestTags.productItem(1)).performClick()
 
         assertEquals(1, openedProduct)
+    }
+
+    @Test
+    @Config(qualifiers = RobolectricDeviceQualifiers.Pixel7)
+    fun `with large text each product takes a whole row, so its price never breaks`() {
+        RuntimeEnvironment.setFontScale(2f)
+        show(CatalogPreviewData.products(Locale.US))
+
+        val screen = compose.onRoot().getUnclippedBoundsInRoot()
+        val card = compose.onNodeWithTag(CatalogTestTags.productItem(1)).getUnclippedBoundsInRoot()
+        assertTrue("card ${card.width} on a screen ${screen.width} wide", card.width > screen.width / 2)
     }
 
     @Test

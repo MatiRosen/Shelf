@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -46,8 +47,10 @@ internal fun CatalogGrid(
     modifier: Modifier = Modifier,
     selectedProductId: Int? = null,
 ) {
+    // Cards widen as the text grows, so with large text a price gets a whole row instead of breaking in its digits.
+    val minCardWidth = MIN_CARD_WIDTH * LocalDensity.current.fontScale.coerceAtLeast(1f)
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 160.dp),
+        columns = GridCells.Adaptive(minSize = minCardWidth),
         modifier = modifier.testTag(CatalogTestTags.PRODUCT_GRID),
         contentPadding = PaddingValues(16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -132,6 +135,8 @@ internal fun ProductCard(item: ProductItem, isSelected: Boolean, onClick: () -> 
         }
     }
 }
+
+private val MIN_CARD_WIDTH = 160.dp
 
 private fun LazyGridScope.fullWidthItem(key: String, content: @Composable LazyGridItemScope.() -> Unit) =
     item(key = key, span = { GridItemSpan(maxLineSpan) }, content = content)
