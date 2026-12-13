@@ -66,5 +66,5 @@ app/src/test/kotlin/com/rosenlabs/shelf/feature/<pkg>/...   (same packages, plus
 - Use `core:mobiai-mobile-verification`. The `gh pr create` hook runs the tests again and blocks the PR if they fail.
 - Run `/review-pr` and fix every blocker and major finding.
 - Open the PR into `develop` with `core:mobiai-create-pr`, after the user confirms the push.
-- Run `/ai-log` if the feature had a decision or an AI mistake worth recording.
+- Run `/ai-log`, every time. It decides whether the feature had something worth recording.
 - Save new decisions and knowledge in the Brain.

@@ -36,7 +36,9 @@ it from `git log <last-tag>..HEAD --no-merges --format='%s'`:
 - `feat` goes under **Agregado**;
 - `fix` goes under **Corregido**;
 - `refactor` and `perf` go under **Cambiado**, but only when the user notices them;
-- leave out `test`, `ci`, `build`, `chore` and `docs`, unless one matters to someone using the app.
+- leave out `test`, `ci`, `build`, `chore`, `docs` and `style`, unless one matters to someone using the app;
+- leave out every commit with the `claude` scope, whatever its type: it changes the agent tooling (hooks and
+  skills), which someone using the app never sees. A `fix(claude)` is not a fix in the app.
 
 Write each line as what the user gets ("Filtro por categoría en el catálogo"), not as the commit subject. Add the date.
 

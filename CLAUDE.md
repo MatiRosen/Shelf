@@ -130,7 +130,7 @@ com.rosenlabs.shelf
 
 ### 9. Git flow
 - `main` holds released versions only, each tagged `vX.Y.Z`. `develop` is the integration branch.
-- Work goes in `feature/<short-name>` branches created from `develop`, and goes back through a PR into `develop`. Use `release/X.Y.Z` to prepare a release into `main`, and `hotfix/<name>` for fixes from `main`.
+- Work goes in `feature/<short-name>` branches created from `develop`, and goes back through a PR into `develop`. Use `release/X.Y.Z` to prepare a release into `main`, and `hotfix/X.Y.Z` for fixes from `main`.
 - Never commit directly to `main` or `develop`.
 - Before merging a PR, run `/review-pr` and fix every blocker and major finding.
 - Merge feature PRs with a merge commit (no squash), so each commit stays in the history.
