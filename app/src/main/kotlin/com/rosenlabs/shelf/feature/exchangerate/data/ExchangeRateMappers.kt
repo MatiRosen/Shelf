@@ -1,0 +1,21 @@
+package com.rosenlabs.shelf.feature.exchangerate.data
+
+import com.rosenlabs.shelf.core.network.toExactDecimal
+import com.rosenlabs.shelf.feature.exchangerate.domain.DollarQuote
+import kotlin.time.Instant
+
+/*
+ * Mappers between the exchange rate's DTOs, entities and domain models.
+ * Data Mapper pattern (Martin Fowler, Patterns of Enterprise Application Architecture), see docs/design-patterns.md.
+ */
+
+fun DollarQuoteDto.toDomain(): DollarQuote = DollarQuote(
+    slug = slug,
+    name = name,
+    displayName = prettyName ?: name.ifBlank { slug },
+    ask = ask?.toExactDecimal(),
+    url = url,
+    slowChange = slowChange,
+    stale = stale,
+    lastSeenAt = lastSeenAt?.let(Instant::parseOrNull),
+)
