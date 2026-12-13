@@ -1,6 +1,7 @@
 package com.rosenlabs.shelf.feature.catalog.presentation
 
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Surface
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.layout.AnimatedPane
@@ -49,39 +50,42 @@ fun CatalogListDetail(
         if (selectedId != null) currentOnShowProduct(selectedId)
     }
     val listIsHidden = navigator.scaffoldValue[ListDetailPaneScaffoldRole.List] == PaneAdaptedValue.Hidden
-    NavigableListDetailPaneScaffold(
-        navigator = navigator,
-        modifier = modifier,
-        listPane = {
-            AnimatedPane {
-                CatalogScreen(
-                    state = catalogState,
-                    onAction = onAction,
-                    onProductClick = { id ->
-                        scope.launch { navigator.navigateTo(ListDetailPaneScaffoldRole.Detail, id) }
-                    },
-                    selectedProductId = selectedId,
-                )
-            }
-        },
-        detailPane = {
-            AnimatedPane {
-                if (selectedId == null) {
-                    FullScreenMessage(
-                        text = stringResource(R.string.product_detail_nothing_selected),
-                        modifier = Modifier.fillMaxSize().testTag(ProductDetailTestTags.NOTHING_SELECTED),
-                        iconRes = R.drawable.ic_image,
-                    )
-                } else {
-                    ProductDetailScreen(
-                        state = detailState,
-                        showBack = listIsHidden,
-                        onBack = { scope.launch { navigator.navigateBack() } },
+    // The scaffold paints no background: the gap between the panes and the empty detail pane would show whatever is
+    // behind it.
+    Surface(modifier) {
+        NavigableListDetailPaneScaffold(
+            navigator = navigator,
+            listPane = {
+                AnimatedPane {
+                    CatalogScreen(
+                        state = catalogState,
+                        onAction = onAction,
+                        onProductClick = { id ->
+                            scope.launch { navigator.navigateTo(ListDetailPaneScaffoldRole.Detail, id) }
+                        },
+                        selectedProductId = selectedId,
                     )
                 }
-            }
-        },
-    )
+            },
+            detailPane = {
+                AnimatedPane {
+                    if (selectedId == null) {
+                        FullScreenMessage(
+                            text = stringResource(R.string.product_detail_nothing_selected),
+                            modifier = Modifier.fillMaxSize().testTag(ProductDetailTestTags.NOTHING_SELECTED),
+                            iconRes = R.drawable.ic_image,
+                        )
+                    } else {
+                        ProductDetailScreen(
+                            state = detailState,
+                            showBack = listIsHidden,
+                            onBack = { scope.launch { navigator.navigateBack() } },
+                        )
+                    }
+                }
+            },
+        )
+    }
 }
 
 /**
