@@ -13,6 +13,7 @@ import java.io.IOException
  * No connection or a timeout is [DataError.NO_CONNECTION]. An HTTP error, or a body the app cannot read (such as the
  * empty body FakeStore sends for a missing id), is [DataError.UNEXPECTED]. Cancellation is rethrown, never mapped.
  */
+@Suppress("SwallowedException") // Each failure becomes a DataError: no caller needs the cause.
 suspend fun <T> networkResult(call: suspend () -> T): DataResult<T> =
     try {
         DataResult.Success(call())
