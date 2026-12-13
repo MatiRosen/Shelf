@@ -1,8 +1,5 @@
 package com.rosenlabs.shelf.feature.catalog.domain
 
-import java.text.Normalizer
-import java.util.Locale
-
 /** What the user is looking for: a search text, a category ([category] null means every one) and an order. */
 data class CatalogQuery(
     val search: String = "",
@@ -18,9 +15,9 @@ enum class ProductSort { TITLE_ASCENDING, TITLE_DESCENDING, PRICE_ASCENDING, PRI
  * accents and surrounding spaces; it combines with the category. Ties keep the id order.
  */
 fun List<Product>.matching(query: CatalogQuery): List<Product> {
-    val search = query.search.searchKey()
+    val search = query.search.toSearchKey()
     return filter { query.category == null || it.category == query.category }
-        .filter { search.isEmpty() || it.title.searchKey().contains(search) }
+        .filter { search.isEmpty() || it.title.toSearchKey().contains(search) }
         .sortedWith(query.sort.comparator())
 }
 
@@ -28,13 +25,8 @@ fun List<Product>.matching(query: CatalogQuery): List<Product> {
 fun List<Product>.categories(): List<String> = map { it.category }.distinct().sorted()
 
 private fun ProductSort.comparator(): Comparator<Product> = when (this) {
-    ProductSort.TITLE_ASCENDING -> compareBy<Product> { it.title.searchKey() }.thenBy { it.id }
-    ProductSort.TITLE_DESCENDING -> compareByDescending<Product> { it.title.searchKey() }.thenBy { it.id }
+    ProductSort.TITLE_ASCENDING -> compareBy<Product> { it.title.toSearchKey() }.thenBy { it.id }
+    ProductSort.TITLE_DESCENDING -> compareByDescending<Product> { it.title.toSearchKey() }.thenBy { it.id }
     ProductSort.PRICE_ASCENDING -> compareBy<Product> { it.price.amount }.thenBy { it.id }
     ProductSort.PRICE_DESCENDING -> compareByDescending<Product> { it.price.amount }.thenBy { it.id }
 }
-
-private val combiningMarks = Regex("\\p{Mn}+")
-
-private fun String.searchKey(): String =
-    Normalizer.normalize(trim(), Normalizer.Form.NFD).replace(combiningMarks, "").lowercase(Locale.ROOT)
