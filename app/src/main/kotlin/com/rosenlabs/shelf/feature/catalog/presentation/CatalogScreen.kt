@@ -48,21 +48,13 @@ fun CatalogScreen(
     onProductClick: (Int) -> Unit,
     modifier: Modifier = Modifier,
     selectedProductId: Int? = null,
+    cartSlots: CatalogCartSlots = CatalogCartSlots(),
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     RefreshErrorEffect(state.refreshError, snackbarHostState, onAction)
     Scaffold(
         modifier = modifier.testTag(CatalogTestTags.SCREEN),
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.catalog_title), Modifier.semantics { heading() }) },
-                actions = {
-                    if (state.body.showsProducts) {
-                        SortMenu(state.sort, onSortSelect = { onAction(CatalogAction.SortSelected(it)) })
-                    }
-                },
-            )
-        },
+        topBar = { CatalogTopBar(state, onAction, cartAction = cartSlots.topBarAction) },
         snackbarHost = { SnackbarHost(snackbarHostState, Modifier.testTag(CatalogTestTags.SNACKBAR)) },
     ) { padding ->
         val bodyModifier = Modifier.padding(padding).fillMaxSize()
@@ -100,10 +92,37 @@ fun CatalogScreen(
                 onRefresh = { onAction(CatalogAction.Refresh) },
                 modifier = bodyModifier,
             ) {
-                CatalogGrid(state, products, onAction, onProductClick, Modifier.fillMaxSize(), selectedProductId)
+                CatalogGrid(
+                    state = state,
+                    products = products,
+                    onAction = onAction,
+                    onProductClick = onProductClick,
+                    modifier = Modifier.fillMaxSize(),
+                    selectedProductId = selectedProductId,
+                    cardCartControl = cartSlots.cardControl,
+                )
             }
         }
     }
+}
+
+/** The title, the sort menu while there are products, and [cartAction], the cart button the app shell puts there. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CatalogTopBar(
+    state: CatalogUiState,
+    onAction: (CatalogAction) -> Unit,
+    cartAction: @Composable () -> Unit,
+) {
+    TopAppBar(
+        title = { Text(stringResource(R.string.catalog_title), Modifier.semantics { heading() }) },
+        actions = {
+            if (state.body.showsProducts) {
+                SortMenu(state.sort, onSortSelect = { onAction(CatalogAction.SortSelected(it)) })
+            }
+            cartAction()
+        },
+    )
 }
 
 /**

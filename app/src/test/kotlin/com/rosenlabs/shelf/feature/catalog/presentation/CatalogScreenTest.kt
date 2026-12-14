@@ -1,5 +1,9 @@
 package com.rosenlabs.shelf.feature.catalog.presentation
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
@@ -15,6 +19,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
@@ -44,7 +49,11 @@ class CatalogScreenTest {
     private var openedProduct: Int? = null
 
     /** Shows [state] with [items] as its pages: they only show when the body is `Products`. */
-    private fun show(state: CatalogUiState, items: List<ProductItem> = CatalogPreviewData.items(Locale.US)) {
+    private fun show(
+        state: CatalogUiState,
+        items: List<ProductItem> = CatalogPreviewData.items(Locale.US),
+        cartSlots: CatalogCartSlots = CatalogCartSlots(),
+    ) {
         compose.setContent {
             ShelfTheme {
                 CatalogScreen(
@@ -52,9 +61,32 @@ class CatalogScreenTest {
                     products = staticPages(items),
                     onAction = { actions += it },
                     onProductClick = { openedProduct = it },
+                    cartSlots = cartSlots,
                 )
             }
         }
+    }
+
+    private val testSlots = CatalogCartSlots(
+        topBarAction = { Box(Modifier.size(48.dp).testTag("test_cart_action")) },
+        cardControl = { id -> Box(Modifier.size(48.dp).testTag("test_card_control_$id")) },
+    )
+
+    @Test
+    fun `the top bar shows the cart's action, in every state`() {
+        show(CatalogPreviewData.loading, cartSlots = testSlots)
+
+        compose.onNodeWithTag("test_cart_action").assertIsDisplayed()
+    }
+
+    @Test
+    fun `each card shows the cart's control for its product`() {
+        show(CatalogPreviewData.products(Locale.US), cartSlots = testSlots)
+
+        compose.onNode(
+            hasTestTag("test_card_control_1") and hasAnyAncestor(hasTestTag(CatalogTestTags.productItem(1))),
+            useUnmergedTree = true,
+        ).assertExists()
     }
 
     @Test

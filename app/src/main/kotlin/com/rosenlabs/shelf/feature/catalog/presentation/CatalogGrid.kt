@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -20,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -52,6 +54,7 @@ internal fun CatalogGrid(
     onProductClick: (Int) -> Unit,
     modifier: Modifier = Modifier,
     selectedProductId: Int? = null,
+    cardCartControl: @Composable (productId: Int) -> Unit = {},
 ) {
     // Cards widen as the text grows, so with large text a price gets a whole row instead of breaking in its digits.
     val minCardWidth = MIN_CARD_WIDTH * LocalDensity.current.fontScale.coerceAtLeast(1f)
@@ -85,7 +88,12 @@ internal fun CatalogGrid(
                 if (item == null) {
                     ProductCardPlaceholder()
                 } else {
-                    ProductCard(item, isSelected = item.id == selectedProductId, onClick = { onProductClick(item.id) })
+                    ProductCard(
+                        item = item,
+                        isSelected = item.id == selectedProductId,
+                        onClick = { onProductClick(item.id) },
+                        cartControl = { cardCartControl(item.id) },
+                    )
                 }
             }
             else -> fullWidthItem(key = "no_results") {
@@ -107,11 +115,18 @@ internal fun CatalogGrid(
 }
 
 /**
- * Photo, title and price. One TalkBack node that reads the title and the price; the photo is decorative. On wide
- * screens the product open in the detail pane is highlighted and marked selected.
+ * Photo, title and price, with [cartControl] (the cart's add button) beside the price. One TalkBack node reads the
+ * title and the price; the photo is decorative, and a clickable control keeps its own node. On wide screens the
+ * product open in the detail pane is highlighted and marked selected.
  */
 @Composable
-internal fun ProductCard(item: ProductItem, isSelected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun ProductCard(
+    item: ProductItem,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    cartControl: @Composable () -> Unit = {},
+) {
     val openLabel = stringResource(R.string.catalog_open_product)
     Card(
         modifier = modifier
@@ -141,12 +156,15 @@ internal fun ProductCard(item: ProductItem, isSelected: Boolean, onClick: () -> 
                 minLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(
-                text = item.priceText,
-                modifier = Modifier.padding(top = 4.dp).testTag(CatalogTestTags.productPrice(item.id)),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary,
-            )
+            Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = item.priceText,
+                    modifier = Modifier.weight(1f).testTag(CatalogTestTags.productPrice(item.id)),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                cartControl()
+            }
         }
     }
 }

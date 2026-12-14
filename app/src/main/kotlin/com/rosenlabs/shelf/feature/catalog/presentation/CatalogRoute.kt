@@ -12,12 +12,13 @@ import androidx.paging.compose.collectAsLazyPagingItems
 
 /**
  * Connects the list-detail layout to its two ViewModels. It tells them the app's language, so prices follow a
- * language change while the ViewModels survive it.
+ * language change while the ViewModels survive it. [cartSlots] are what the app shell puts in it for the cart.
  */
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 fun CatalogRoute(
     modifier: Modifier = Modifier,
+    cartSlots: CatalogCartSlots = CatalogCartSlots(),
     catalogViewModel: CatalogViewModel = hiltViewModel(),
     productDetailViewModel: ProductDetailViewModel = hiltViewModel(),
 ) {
@@ -36,5 +37,6 @@ fun CatalogRoute(
         onAction = catalogViewModel::onAction,
         onShowProduct = productDetailViewModel::show,
         modifier = modifier,
+        cartSlots = cartSlots,
     )
 }

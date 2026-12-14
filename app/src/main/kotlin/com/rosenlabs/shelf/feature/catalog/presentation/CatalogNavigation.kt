@@ -11,6 +11,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data object Catalog
 
-fun NavGraphBuilder.catalogDestination() {
-    composable<Catalog> { CatalogRoute() }
+/** Registers the catalog, with [cartSlots] filled by the app shell. */
+fun NavGraphBuilder.catalogDestination(cartSlots: CatalogCartSlots = CatalogCartSlots()) {
+    composable<Catalog> { CatalogRoute(cartSlots = cartSlots) }
 }

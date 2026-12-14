@@ -47,6 +47,7 @@ fun CatalogListDetail(
     onShowProduct: (Int) -> Unit,
     modifier: Modifier = Modifier,
     navigator: ThreePaneScaffoldNavigator<Int> = rememberCatalogNavigator(),
+    cartSlots: CatalogCartSlots = CatalogCartSlots(),
 ) {
     val scope = rememberCoroutineScope()
     val selectedId = navigator.currentDestination?.contentKey
@@ -70,6 +71,7 @@ fun CatalogListDetail(
                             scope.launch { navigator.navigateTo(ListDetailPaneScaffoldRole.Detail, id) }
                         },
                         selectedProductId = selectedId,
+                        cartSlots = cartSlots,
                     )
                 }
             },
@@ -86,6 +88,7 @@ fun CatalogListDetail(
                             state = detailState,
                             showBack = listIsHidden,
                             onBack = { scope.launch { navigator.navigateBack() } },
+                            cartControl = cartSlots.detailControl,
                         )
                     }
                 }
