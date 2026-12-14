@@ -1,15 +1,20 @@
 package com.rosenlabs.shelf.feature.cart.presentation
 
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToKey
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.rosenlabs.shelf.core.designsystem.theme.ShelfTheme
@@ -20,6 +25,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.util.Locale
 
 @RunWith(AndroidJUnit4::class)
@@ -165,5 +171,35 @@ class CartScreenTest {
         val lines = compose.onNodeWithTag(CartTestTags.LINES).getUnclippedBoundsInRoot()
         val summary = compose.onNodeWithTag(CartTestTags.SUMMARY).getUnclippedBoundsInRoot()
         assertTrue(summary.left >= lines.right)
+    }
+
+    @Test
+    @Config(qualifiers = "w600dp-h800dp")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // Measures the text with the real font, as a phone does.
+    fun `at the narrowest window with a side panel, the steppers and the total keep their room`() {
+        val state = CartPreviewData.content(Locale.US)
+        show(state)
+
+        (state.body as CartBody.Content).lines.forEach { line ->
+            val card = compose.onNodeWithTag(CartTestTags.line(line.productId)).getUnclippedBoundsInRoot()
+            listOf(CartControlsTestTags.removeOne(line.productId), CartControlsTestTags.addOne(line.productId))
+                .forEach { tag ->
+                    val button = compose.onNodeWithTag(tag).assertWidthIsAtLeast(STEPPER_BUTTON_SIZE)
+                    assertTrue("$tag leaves its line", button.getUnclippedBoundsInRoot().right <= card.right)
+                }
+        }
+        assertEquals(1, compose.onNodeWithTag(CartTestTags.TOTAL).lineCount())
+        assertEquals(1, compose.onNodeWithTag(CartTestTags.UNITS).lineCount())
+    }
+
+    private companion object {
+        /** The stepper's buttons on a phone, where they have room: Material's 40 dp, in a 48 dp touch target. */
+        val STEPPER_BUTTON_SIZE = 40.dp
+    }
+
+    private fun SemanticsNodeInteraction.lineCount(): Int {
+        val layouts = mutableListOf<TextLayoutResult>()
+        fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        return layouts.single().lineCount
     }
 }

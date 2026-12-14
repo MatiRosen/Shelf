@@ -15,7 +15,10 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The cart where its layout is most at risk: a phone in landscape, and twice the font size. */
+/**
+ * The cart where its layout is most at risk: a phone in landscape, the narrowest side panel (a small phone in
+ * landscape, or a tablet in split screen) and twice the font size.
+ */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = RobolectricDeviceQualifiers.Pixel7)
@@ -39,6 +42,15 @@ class CartExtrasScreenshotTest {
             ShelfTheme { CartScreen(CartPreviewData.content(theme.locale), onAction = {}, onBack = {}) }
         }
         compose.captureScreen("cart_phone_landscape_${theme.suffix}")
+    }
+
+    @Test
+    @Config(qualifiers = "w640dp-h360dp")
+    fun aNarrowWindowLeavesTheLinesRoomBesideTheSummary() {
+        compose.setContent {
+            ShelfTheme { CartScreen(CartPreviewData.content(theme.locale), onAction = {}, onBack = {}) }
+        }
+        compose.captureScreen("cart_narrow_side_panel_${theme.suffix}")
     }
 
     @Test

@@ -1,7 +1,9 @@
 package com.rosenlabs.shelf.feature.cart.presentation
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -43,6 +45,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
 import androidx.window.core.layout.WindowSizeClass.Companion.WIDTH_DP_MEDIUM_LOWER_BOUND
 import com.rosenlabs.shelf.R
 import com.rosenlabs.shelf.core.designsystem.component.FullScreenMessage
@@ -53,6 +56,7 @@ import java.util.Locale
 /**
  * The cart: its lines and what they cost. Stateless: `CartRoute` connects it to [CartViewModel]. Under 600 dp wide the
  * summary is fixed under the lines; from 600 dp it is a panel beside them, which keeps a phone in landscape usable.
+ * The panel takes at most 40% of the width, so a window just past 600 dp still leaves each line room for its stepper.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -108,14 +112,17 @@ fun CartScreen(state: CartUiState, onAction: (CartAction) -> Unit, onBack: () ->
 private fun CartContent(content: CartBody.Content, onAction: (CartAction) -> Unit, modifier: Modifier = Modifier) {
     val isWide = currentWindowAdaptiveInfoV2().windowSizeClass.isWidthAtLeastBreakpoint(WIDTH_DP_MEDIUM_LOWER_BOUND)
     if (isWide) {
-        Row(modifier) {
-            CartLines(content, onAction, Modifier.weight(1f).fillMaxHeight())
-            Surface(tonalElevation = 2.dp, modifier = Modifier.width(SUMMARY_PANEL_WIDTH).fillMaxHeight()) {
-                CartSummaryContent(
-                    summary = content.summary,
-                    onAction = onAction,
-                    modifier = Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
-                )
+        BoxWithConstraints(modifier) {
+            val panelWidth = min(SUMMARY_PANEL_WIDTH, maxWidth * SUMMARY_PANEL_MAX_SHARE)
+            Row(Modifier.fillMaxSize()) {
+                CartLines(content, onAction, Modifier.weight(1f).fillMaxHeight())
+                Surface(tonalElevation = 2.dp, modifier = Modifier.width(panelWidth).fillMaxHeight()) {
+                    CartSummaryContent(
+                        summary = content.summary,
+                        onAction = onAction,
+                        modifier = Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
+                    )
+                }
             }
         }
     } else {
@@ -130,12 +137,19 @@ private fun CartContent(content: CartBody.Content, onAction: (CartAction) -> Uni
 
 private val SUMMARY_PANEL_WIDTH = 360.dp
 
-/** Units, total, the rate that priced them and the buy button. */
+/** The share of the window the summary panel takes at most: at 600 dp it leaves the lines 360 dp. */
+private const val SUMMARY_PANEL_MAX_SHARE = 0.4f
+
+/** Units, total, the rate that priced them and the buy button. In a narrow panel the total goes under its label. */
 @Composable
 private fun CartSummaryContent(summary: CartSummary, onAction: (CartAction) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.testTag(CartTestTags.SUMMARY), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.Bottom) {
-            Column(Modifier.weight(1f)) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            itemVerticalAlignment = Alignment.Bottom,
+        ) {
+            Column(Modifier.padding(end = 16.dp)) {
                 Text(stringResource(R.string.cart_total), style = MaterialTheme.typography.titleMedium)
                 Text(
                     text = pluralStringResource(R.plurals.cart_units, summary.units, summary.units),
