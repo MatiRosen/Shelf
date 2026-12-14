@@ -1,5 +1,11 @@
 package com.rosenlabs.shelf.feature.catalog.presentation
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
@@ -15,6 +21,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
@@ -29,6 +38,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.util.Locale
 
 @RunWith(AndroidJUnit4::class)
@@ -44,7 +54,11 @@ class CatalogScreenTest {
     private var openedProduct: Int? = null
 
     /** Shows [state] with [items] as its pages: they only show when the body is `Products`. */
-    private fun show(state: CatalogUiState, items: List<ProductItem> = CatalogPreviewData.items(Locale.US)) {
+    private fun show(
+        state: CatalogUiState,
+        items: List<ProductItem> = CatalogPreviewData.items(Locale.US),
+        cartSlots: CatalogCartSlots = CatalogCartSlots(),
+    ) {
         compose.setContent {
             ShelfTheme {
                 CatalogScreen(
@@ -52,9 +66,69 @@ class CatalogScreenTest {
                     products = staticPages(items),
                     onAction = { actions += it },
                     onProductClick = { openedProduct = it },
+                    cartSlots = cartSlots,
                 )
             }
         }
+    }
+
+    private val testSlots = CatalogCartSlots(
+        topBarAction = { Box(Modifier.size(48.dp).testTag(TEST_CART_ACTION)) },
+        cardControl = { id, _ -> Box(Modifier.size(48.dp).testTag(testCardControl(id))) },
+    )
+
+    @Test
+    fun `the top bar shows the cart's action, even while the catalog loads`() {
+        show(CatalogPreviewData.loading, cartSlots = testSlots)
+
+        compose.onNodeWithTag(TEST_CART_ACTION).assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = RobolectricDeviceQualifiers.Pixel7)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // Measures the text with the real font, as a phone does.
+    fun `the cart's control leaves the whole width to the price, so a long price stays on one line`() {
+        show(CatalogPreviewData.products(Locale.US), cartSlots = testSlots)
+
+        // Product 5 costs ARS 1,140,495.00, the longest price of the samples.
+        val price = compose.onNodeWithTag(CatalogTestTags.productPrice(5), useUnmergedTree = true)
+        assertEquals(1, price.lineCount())
+    }
+
+    private fun SemanticsNodeInteraction.lineCount(): Int {
+        val layouts = mutableListOf<TextLayoutResult>()
+        fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        return layouts.single().lineCount
+    }
+
+    @Test
+    fun `the cart's control sits under the price, not over the photo`() {
+        show(CatalogPreviewData.products(Locale.US), cartSlots = testSlots)
+
+        val price = compose.onNodeWithTag(CatalogTestTags.productPrice(1), useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        val control = compose.onNodeWithTag(testCardControl(1), useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertTrue("the control starts at ${control.top}, above the price's end", control.top >= price.bottom)
+    }
+
+    @Test
+    @Config(qualifiers = RobolectricDeviceQualifiers.Pixel7) // Two columns: products 1 and 2 share the first row.
+    fun `a card keeps its height when its product is in the cart`() {
+        show(CatalogPreviewData.products(Locale.US), cartSlots = cartSlotsSample(quantities = mapOf(1 to 2)))
+
+        val inCart = compose.onNodeWithTag(CatalogTestTags.productItem(1)).getUnclippedBoundsInRoot()
+        val notInCart = compose.onNodeWithTag(CatalogTestTags.productItem(2)).getUnclippedBoundsInRoot()
+        assertEquals(notInCart.height, inCart.height)
+    }
+
+    @Test
+    fun `each card shows the cart's control for its product`() {
+        show(CatalogPreviewData.products(Locale.US), cartSlots = testSlots)
+
+        compose.onNode(
+            hasTestTag(testCardControl(1)) and hasAnyAncestor(hasTestTag(CatalogTestTags.productItem(1))),
+            useUnmergedTree = true,
+        ).assertExists()
     }
 
     @Test
@@ -210,5 +284,12 @@ class CatalogScreenTest {
         compose.onNodeWithTag(CatalogTestTags.RATE_LINE).assertIsDisplayed()
         compose.onNodeWithTag(CatalogTestTags.RATE_RETRY_BUTTON).assertDoesNotExist()
         compose.onNodeWithTag(CatalogTestTags.RATE_OFFLINE_ICON).assertDoesNotExist()
+    }
+
+    private companion object {
+        /** Tags of the stand-ins this test puts in the cart's slots. */
+        const val TEST_CART_ACTION = "test_cart_action"
+
+        fun testCardControl(productId: Int) = "test_card_control_$productId"
     }
 }

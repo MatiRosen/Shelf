@@ -44,6 +44,7 @@ class CatalogTabletScreenshotTest(private val theme: ScreenshotTheme) {
                     detailState = CatalogPreviewData.detail(theme.locale),
                     onAction = {},
                     onShowProduct = {},
+                    cartSlots = cartSlotsSample(quantities = emptyMap()),
                     navigator = rememberListDetailPaneScaffoldNavigator(
                         initialDestinationHistory = listOf<ThreePaneScaffoldDestinationItem<Int>>(
                             ThreePaneScaffoldDestinationItem(ListDetailPaneScaffoldRole.List),

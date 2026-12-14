@@ -14,14 +14,18 @@ interface ProductRepository {
     /** Emits at once, then after every change to the cached products. */
     fun observeChanges(): Flow<Unit>
 
-    /** The categories of every cached product, and how many products are cached and match [query]. */
+    /** The categories of the products on sale, and how many are on sale and match [query]. */
     suspend fun overview(query: CatalogQuery): CatalogOverview
 
-    /** The products that match [query], in its order: [limit] at most, after skipping the first [offset]. */
+    /** The products on sale that match [query], in its order: [limit] at most, after skipping the first [offset]. */
     suspend fun find(query: CatalogQuery, offset: Int, limit: Int): List<Product>
 
+    /** A product on sale, or null when it is not cached or discontinued. */
     fun observeProduct(id: Int): Flow<Product?>
 
-    /** Replaces the cached products with the network's. */
+    /** The cached products with these [ids], discontinued ones included. Ids that are not cached are left out. */
+    fun observeProducts(ids: Set<Int>): Flow<List<Product>>
+
+    /** Stores the network's products as the ones on sale; cached products it no longer returns become discontinued. */
     suspend fun refresh(): DataResult<Unit>
 }

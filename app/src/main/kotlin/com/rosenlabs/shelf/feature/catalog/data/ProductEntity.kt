@@ -1,5 +1,6 @@
 package com.rosenlabs.shelf.feature.catalog.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -24,6 +25,8 @@ data class ProductEntity(
     val imageUrl: String,
     val ratingRate: Double,
     val ratingCount: Int,
+    /** FakeStore stopped returning it in a refresh. The catalog hides it; a cart line keeps it. */
+    @ColumnInfo(defaultValue = "0") val discontinued: Boolean = false,
 ) {
     companion object {
         const val TABLE = "products"

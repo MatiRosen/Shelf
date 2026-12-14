@@ -2,8 +2,8 @@ package com.rosenlabs.shelf
 
 import android.content.Context
 import androidx.room.Room
+import com.rosenlabs.shelf.feature.cart.data.CartDatabase
 import com.rosenlabs.shelf.feature.catalog.data.CatalogDatabase
-import com.rosenlabs.shelf.feature.catalog.data.MIGRATION_1_2
 import com.rosenlabs.shelf.feature.exchangerate.data.ExchangeRateDatabase
 import dagger.Binds
 import dagger.Module
@@ -24,6 +24,9 @@ abstract class DatabaseModule {
     @Binds
     abstract fun exchangeRateDatabase(database: ShelfDatabase): ExchangeRateDatabase
 
+    @Binds
+    abstract fun cartDatabase(database: ShelfDatabase): CartDatabase
+
     companion object {
 
         private const val DATABASE_NAME = "shelf.db"
@@ -32,7 +35,7 @@ abstract class DatabaseModule {
         @Singleton
         fun database(@ApplicationContext context: Context): ShelfDatabase =
             Room.databaseBuilder(context, ShelfDatabase::class.java, DATABASE_NAME)
-                .addMigrations(MIGRATION_1_2)
+                .addShelfMigrations()
                 .build()
     }
 }

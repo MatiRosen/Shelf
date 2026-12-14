@@ -37,7 +37,7 @@ class ProductSearchDaoTest {
 
     @Test
     fun `title orders sort by search key, ties in id order`() = runTest {
-        cache.replaceAll(listOf(productEntity(3, "b"), productEntity(1, "B"), productEntity(2, "a")))
+        cache.storeRefresh(listOf(productEntity(3, "b"), productEntity(1, "B"), productEntity(2, "a")))
 
         assertEquals(listOf(2, 1, 3), idsByTitle())
         assertEquals(listOf(1, 3, 2), dao.byTitleDescending(null, "%", 0, 10).map { it.id })
@@ -45,7 +45,7 @@ class ProductSearchDaoTest {
 
     @Test
     fun `price orders sort by cents, ties in id order`() = runTest {
-        cache.replaceAll(
+        cache.storeRefresh(
             listOf(productEntity(3, price = "10"), productEntity(1, price = "10.00"), productEntity(2, price = "5.5")),
         )
 
@@ -55,7 +55,7 @@ class ProductSearchDaoTest {
 
     @Test
     fun `filters by category and by a pattern on the search key`() = runTest {
-        cache.replaceAll(
+        cache.storeRefresh(
             listOf(
                 productEntity(1, "Gold Ring", category = "jewelery"),
                 productEntity(2, "Ring Light"),
@@ -69,21 +69,21 @@ class ProductSearchDaoTest {
 
     @Test
     fun `a backslash escapes the pattern's wildcards`() = runTest {
-        cache.replaceAll(listOf(productEntity(1, "50% off"), productEntity(2, "500 off")))
+        cache.storeRefresh(listOf(productEntity(1, "50% off"), productEntity(2, "500 off")))
 
         assertEquals(listOf(1), idsByTitle(pattern = "%50\\%%"))
     }
 
     @Test
     fun `reads a page from an offset`() = runTest {
-        cache.replaceAll((1..5).map { productEntity(it) })
+        cache.storeRefresh((1..5).map { productEntity(it) })
 
         assertEquals(listOf(2, 3), idsByTitle(offset = 1, limit = 2))
     }
 
     @Test
     fun `the overview counts every product and the matches, and lists each category once, sorted`() = runTest {
-        cache.replaceAll(
+        cache.storeRefresh(
             listOf(
                 productEntity(1, category = "jewelery"),
                 productEntity(2, category = "electronics"),
@@ -95,5 +95,17 @@ class ProductSearchDaoTest {
             CatalogOverview(categories = listOf("electronics", "jewelery"), catalogSize = 3, matchCount = 2),
             dao.overview(category = "jewelery", pattern = "%"),
         )
+    }
+
+    @Test
+    fun `discontinued products are left out of every order, the counts and the categories`() = runTest {
+        cache.storeRefresh(listOf(productEntity(1, "a"), productEntity(2, "b", category = "jewelery")))
+        cache.storeRefresh(listOf(productEntity(1, "a")))
+
+        assertEquals(listOf(1), idsByTitle())
+        assertEquals(listOf(1), dao.byTitleDescending(null, "%", 0, 10).map { it.id })
+        assertEquals(listOf(1), dao.byPriceAscending(null, "%", 0, 10).map { it.id })
+        assertEquals(listOf(1), dao.byPriceDescending(null, "%", 0, 10).map { it.id })
+        assertEquals(CatalogOverview(listOf("electronics"), 1, 1), dao.overview(null, "%"))
     }
 }

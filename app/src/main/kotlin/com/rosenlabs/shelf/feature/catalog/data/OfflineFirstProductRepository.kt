@@ -51,18 +51,24 @@ class OfflineFirstProductRepository @Inject constructor(
 
     override fun observeProduct(id: Int): Flow<Product?> = dao.observe(id).map { it?.toDomain() }
 
+    override fun observeProducts(ids: Set<Int>): Flow<List<Product>> =
+        dao.observeByIds(ids).map { products -> products.map { it.toDomain() } }
+
     override suspend fun refresh(): DataResult<Unit> =
         when (val result = networkResult(ioDispatcher) { api.products() }) {
             is DataResult.Success -> store(result.value)
             is DataResult.Failure -> result
         }
 
-    /** Replaces the cache with [products]. A write Room refuses (a full disk, a repeated id) is an unexpected error. */
+    /**
+     * Stores [products] as the catalog: the ones missing from them become discontinued. A write Room refuses (a full
+     * disk) is an unexpected error.
+     */
     private suspend fun store(products: List<ProductDto>): DataResult<Unit> =
         try {
             // Off the main thread: with thousands of products, mapping the whole answer takes a while.
             val entities = withContext(defaultDispatcher) { products.map { it.toEntity() } }
-            dao.replaceAll(entities)
+            dao.storeRefresh(entities)
             DataResult.Success(Unit)
         } catch (expected: SQLiteException) {
             DataResult.Failure(DataError.UNEXPECTED)

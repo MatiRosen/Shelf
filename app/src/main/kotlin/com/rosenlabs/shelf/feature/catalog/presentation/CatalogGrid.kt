@@ -6,8 +6,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -20,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -38,6 +42,7 @@ import androidx.paging.compose.itemContentType
 import androidx.paging.compose.itemKey
 import coil3.compose.AsyncImage
 import com.rosenlabs.shelf.R
+import com.rosenlabs.shelf.core.designsystem.component.MessageContent
 
 /**
  * The scrolling part of the catalog: search, chips and rate on top, then the product cards, page by page from
@@ -51,6 +56,7 @@ internal fun CatalogGrid(
     onProductClick: (Int) -> Unit,
     modifier: Modifier = Modifier,
     selectedProductId: Int? = null,
+    cardCartControl: @Composable (productId: Int, title: String) -> Unit = { _, _ -> },
 ) {
     // Cards widen as the text grows, so with large text a price gets a whole row instead of breaking in its digits.
     val minCardWidth = MIN_CARD_WIDTH * LocalDensity.current.fontScale.coerceAtLeast(1f)
@@ -84,7 +90,12 @@ internal fun CatalogGrid(
                 if (item == null) {
                     ProductCardPlaceholder()
                 } else {
-                    ProductCard(item, isSelected = item.id == selectedProductId, onClick = { onProductClick(item.id) })
+                    ProductCard(
+                        item = item,
+                        isSelected = item.id == selectedProductId,
+                        onClick = { onProductClick(item.id) },
+                        cartControl = { cardCartControl(item.id, item.title) },
+                    )
                 }
             }
             else -> fullWidthItem(key = "no_results") {
@@ -106,11 +117,19 @@ internal fun CatalogGrid(
 }
 
 /**
- * Photo, title and price. One TalkBack node that reads the title and the price; the photo is decorative. On wide
- * screens the product open in the detail pane is highlighted and marked selected.
+ * Photo, title and price, then [cartControl], the cart's row under the price: as wide as the card and 48 dp tall,
+ * which a placeholder card reserves too, so the grid keeps its rows. One TalkBack node reads the title and the price;
+ * the photo is decorative, and a clickable control keeps its own node. On wide screens the product open in the
+ * detail pane is highlighted and marked selected.
  */
 @Composable
-internal fun ProductCard(item: ProductItem, isSelected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun ProductCard(
+    item: ProductItem,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    cartControl: @Composable () -> Unit = {},
+) {
     val openLabel = stringResource(R.string.catalog_open_product)
     Card(
         modifier = modifier
@@ -146,6 +165,12 @@ internal fun ProductCard(item: ProductItem, isSelected: Boolean, onClick: () -> 
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.primary,
             )
+            Box(
+                modifier = Modifier.padding(top = 8.dp).fillMaxWidth().heightIn(min = CART_CONTROL_HEIGHT),
+                contentAlignment = Alignment.Center,
+            ) {
+                cartControl()
+            }
         }
     }
 }
@@ -161,11 +186,18 @@ private fun ProductCardPlaceholder(modifier: Modifier = Modifier) {
         Column(Modifier.padding(12.dp)) {
             Text(text = "", style = MaterialTheme.typography.titleSmall, minLines = 2)
             Text(text = "", modifier = Modifier.padding(top = 4.dp), style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.padding(top = 8.dp).height(CART_CONTROL_HEIGHT))
         }
     }
 }
 
 private val MIN_CARD_WIDTH = 160.dp
+
+/**
+ * The cart's row under a card's price: a touch target's height, so a card is as tall with "Add" as with the stepper,
+ * and a placeholder as tall as a card.
+ */
+private val CART_CONTROL_HEIGHT = 48.dp
 
 private const val PRODUCT_CONTENT_TYPE = "product"
 

@@ -6,7 +6,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 
-/** The catalog's products in memory, filtered and sorted in Kotlin the way Room does it in SQL. */
+/**
+ * The catalog's products in memory, filtered and sorted in Kotlin the way Room does it in SQL. Discontinued products
+ * are only found by id, as in Room.
+ */
 class FakeProductRepository : ProductRepository {
 
     val products = MutableStateFlow<List<Product>>(emptyList())
@@ -19,20 +22,26 @@ class FakeProductRepository : ProductRepository {
 
     override fun observeChanges(): Flow<Unit> = products.map { }
 
-    override suspend fun overview(query: CatalogQuery): CatalogOverview = products.value.let { all ->
+    override suspend fun overview(query: CatalogQuery): CatalogOverview = onSale().let { all ->
         CatalogOverview(all.categories(), catalogSize = all.size, matchCount = all.matching(query).size)
     }
 
     override suspend fun find(query: CatalogQuery, offset: Int, limit: Int): List<Product> =
-        products.value.matching(query).drop(offset).take(limit)
+        onSale().matching(query).drop(offset).take(limit)
 
-    override fun observeProduct(id: Int): Flow<Product?> = products.map { all -> all.firstOrNull { it.id == id } }
+    override fun observeProduct(id: Int): Flow<Product?> =
+        products.map { all -> all.firstOrNull { it.id == id && !it.isDiscontinued } }
+
+    override fun observeProducts(ids: Set<Int>): Flow<List<Product>> =
+        products.map { all -> all.filter { it.id in ids } }
 
     override suspend fun refresh(): DataResult<Unit> {
         refreshCount++
         refreshGate?.await()
         return refreshResult
     }
+
+    private fun onSale(): List<Product> = products.value.filterNot { it.isDiscontinued }
 }
 
 /**

@@ -61,4 +61,60 @@
         <item quantity="other">%d valoraciones</item>
     </plurals>
     <string name="product_detail_description">Descripción</string>
+
+    <!-- Cart -->
+    <string name="cart_title">Carrito</string>
+    <string name="cart_back">Volver al catálogo</string>
+    <string name="cart_loading">Cargando el carrito</string>
+    <string name="cart_empty">Tu carrito está vacío.</string>
+    <string name="cart_browse">Ver el catálogo</string>
+    <string name="cart_clear">Vaciar</string>
+    <string name="cart_clear_title">¿Vaciar el carrito?</string>
+    <string name="cart_clear_text">Se van a quitar todos los productos.</string>
+    <string name="cart_clear_confirm">Vaciar</string>
+    <string name="cart_clear_cancel">Cancelar</string>
+    <string name="cart_deleted">Se quitó %1$s del carrito</string>
+    <string name="cart_undo">Deshacer</string>
+    <string name="cart_write_failed">No se pudo actualizar el carrito</string>
+    <string name="cart_checkout">Comprar</string>
+    <string name="cart_checkout_soon">La compra llega en la próxima versión</string>
+    <plurals name="cart_total_units">
+        <item quantity="one">Total (%d unidad)</item>
+        <item quantity="many">Total (%d unidades)</item>
+        <item quantity="other">Total (%d unidades)</item>
+    </plurals>
+    <string name="cart_unit_price">%1$s c/u</string>
+    <string name="cart_rate_live">US$ 1 = %1$s · %2$s</string>
+    <string name="cart_rate_reference">Cotización de referencia: US$ 1 = %1$s</string>
+    <string name="cart_unavailable">Ya no está disponible</string>
+    <plurals name="cart_unavailable_notice">
+        <item quantity="one">%d producto de tu carrito ya no está disponible.</item>
+        <item quantity="many">%d productos de tu carrito ya no están disponibles.</item>
+        <item quantity="other">%d productos de tu carrito ya no están disponibles.</item>
+    </plurals>
+    <string name="cart_delete">Quitar %1$s del carrito</string>
+    <string name="cart_add">Agregar al carrito</string>
+    <!-- The product card's button: the card is too narrow for a longer label. TalkBack reads cart_add_named. -->
+    <string name="cart_add_short">Agregar</string>
+    <!-- What TalkBack reads for the product card's button. %1$s is the product's title. -->
+    <string name="cart_add_named">Agregar %1$s al carrito</string>
+    <string name="cart_add_one">Agregar una unidad de %1$s</string>
+    <string name="cart_remove_one">Quitar una unidad de %1$s</string>
+    <plurals name="cart_in_cart">
+        <item quantity="one">%d en el carrito</item>
+        <item quantity="many">%d en el carrito</item>
+        <item quantity="other">%d en el carrito</item>
+    </plurals>
+    <plurals name="cart_open">
+        <item quantity="one">Carrito, %d unidad</item>
+        <item quantity="many">Carrito, %d unidades</item>
+        <item quantity="other">Carrito, %d unidades</item>
+    </plurals>
+    <!-- The cart button's label while some product is unavailable: the units, then how many are unavailable. -->
+    <string name="cart_open_with_unavailable">%1$s, %2$s</string>
+    <plurals name="cart_open_unavailable">
+        <item quantity="one">%d producto no disponible</item>
+        <item quantity="many">%d productos no disponibles</item>
+        <item quantity="other">%d productos no disponibles</item>
+    </plurals>
 </resources>

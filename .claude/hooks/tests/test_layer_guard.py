@@ -18,6 +18,15 @@ def source(*imports: str) -> str:
     return "\n".join(lines)
 
 
+def write_feature_file(main: Path, feature: str, *imports: str) -> Path:
+    """A presentation file of [feature] under the main sources at [main], with [imports]; returns its path."""
+    file = main / f"feature/{feature}/presentation/Screen.kt"
+    file.parent.mkdir(parents=True, exist_ok=True)
+    lines = [f"package com.rosenlabs.shelf.feature.{feature}.presentation", ""] + [f"import {name}" for name in imports]
+    file.write_text("\n".join(lines + ["", "class Screen"]), encoding="utf-8")
+    return file
+
+
 class DomainRulesTest(unittest.TestCase):
     path = f"{MAIN}/feature/cart/domain/AddToCartUseCase.kt"
 
@@ -98,6 +107,46 @@ class CrossFeatureAndCoreRulesTest(unittest.TestCase):
         self.assertEqual(1, len(layer_guard.violations(path, source("android.net.Uri"))))
 
 
+class FeatureCycleTest(unittest.TestCase):
+
+    def test_reports_each_cycle_once(self):
+        self.assertEqual(["cart -> catalog -> cart"], layer_guard.feature_cycles(
+            {"cart": {"catalog"}, "catalog": {"cart", "exchangerate"}, "exchangerate": set()}))
+
+    def test_allows_one_direction(self):
+        self.assertEqual([], layer_guard.feature_cycles(
+            {"cart": {"catalog", "exchangerate"}, "catalog": {"exchangerate"}, "exchangerate": set()}))
+
+    def test_flags_an_edit_that_closes_a_cycle(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / MAIN
+            cart = root / "feature/cart/domain/ObserveCartUseCase.kt"
+            catalog = root / "feature/catalog/presentation/CatalogScreen.kt"
+            cart.parent.mkdir(parents=True)
+            catalog.parent.mkdir(parents=True)
+            cart.write_text("package com.rosenlabs.shelf.feature.cart.domain\n"
+                            "import com.rosenlabs.shelf.feature.catalog.domain.ProductRepository\n")
+            source_text = ("package com.rosenlabs.shelf.feature.catalog.presentation\n"
+                           "import com.rosenlabs.shelf.feature.cart.domain.PricedCart\n")
+            catalog.write_text(source_text)
+
+            found = layer_guard.cycle_violations(str(catalog), source_text)
+
+            self.assertEqual(["- features import each other: cart -> catalog -> cart"], found)
+
+    def test_ignores_files_outside_the_main_sources(self):
+        self.assertEqual([], layer_guard.cycle_violations("app/src/test/kotlin/X.kt", "package x"))
+
+    def test_leaves_out_cycles_the_edited_feature_is_not_part_of(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / MAIN
+            write_feature_file(root, "cart", "com.rosenlabs.shelf.feature.catalog.domain.Product")
+            write_feature_file(root, "catalog", "com.rosenlabs.shelf.feature.cart.domain.CartItem")
+            orders = write_feature_file(root, "orders")
+
+            self.assertEqual([], layer_guard.cycle_violations(str(orders), orders.read_text(encoding="utf-8")))
+
+
 class MainTest(unittest.TestCase):
     def run_hook(self, payload: dict) -> subprocess.CompletedProcess:
         return subprocess.run(
@@ -114,6 +163,15 @@ class MainTest(unittest.TestCase):
         result = self.run_hook({"tool_name": "Write", "tool_input": {"file_path": str(file)}})
         self.assertEqual(2, result.returncode)
         self.assertIn("android.net.Uri", result.stderr)
+
+    def test_flags_a_cycle_between_features_with_exit_code_2(self):
+        root = Path(tempfile.mkdtemp(prefix="shelf-layer-test-"))
+        self.addCleanup(shutil.rmtree, root, True)
+        write_feature_file(root / MAIN, "catalog", "com.rosenlabs.shelf.feature.cart.domain.CartItem")
+        cart = write_feature_file(root / MAIN, "cart", "com.rosenlabs.shelf.feature.catalog.domain.Product")
+        result = self.run_hook({"tool_name": "Edit", "tool_input": {"file_path": str(cart)}})
+        self.assertEqual(2, result.returncode)
+        self.assertIn("features import each other: cart -> catalog -> cart", result.stderr)
 
     def test_ignores_other_tools(self):
         result = self.run_hook({"tool_name": "Bash", "tool_input": {"command": "ls"}})

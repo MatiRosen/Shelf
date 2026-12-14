@@ -4,7 +4,7 @@ App Android de catálogo de productos y carrito, construida sobre la API públic
 [FakeStore](https://fakestoreapi.com). Los precios llegan en dólares y la app los muestra en pesos argentinos, con
 la mejor cotización del día para comprar dólares según [comparadolar.ar](https://comparadolar.ar).
 
-> Estado: v1.0.0 en desarrollo. El catálogo está listo; el carrito es la próxima feature.
+> Estado: v1.0.0 en desarrollo. El catálogo y el carrito están listos.
 
 ## Qué hace
 
@@ -12,7 +12,11 @@ la mejor cotización del día para comprar dólares según [comparadolar.ar](htt
   nombre o precio.
 - Detalle del producto: foto, precio, categoría, valoración y descripción. En tablets y en horizontal se ve al lado
   de la lista.
-- Funciona sin conexión: Room guarda el catálogo y la última cotización. Estados de carga, error con reintentar y
+- Carrito: se agrega desde la tarjeta o desde el detalle del producto, hasta 99 unidades por producto. Muestra el
+  subtotal de cada línea, el total en pesos y la cotización con que se calculó. Se puede sacar de a una unidad, borrar
+  un producto (con deshacer) o vaciarlo (con confirmación). Si FakeStore deja de vender un producto, el carrito lo
+  marca como no disponible y lo deja fuera del total. Comprar llega en la próxima versión.
+- Funciona sin conexión: Room guarda el catálogo, el carrito y la última cotización. Estados de carga, error con reintentar y
   vacío, y pull to refresh.
 - Modo oscuro, español e inglés, accesibilidad (TalkBack, tamaños de letra grandes) y diseño adaptable a teléfonos y
   tablets.
@@ -47,6 +51,7 @@ Clean Architecture con MVVM, organizada por feature en un solo módulo:
 com.rosenlabs.shelf            app: Application, MainActivity, navegación, la base de datos Room
 ├── core/                      infraestructura compartida: red, base de datos, formato de precios, tema
 └── feature/
+    ├── cart/                  data · domain · presentation · di (el carrito, guardado en Room)
     ├── catalog/               data · domain · presentation · di
     └── exchangerate/          data · domain · di (la cotización del dólar)
 ```

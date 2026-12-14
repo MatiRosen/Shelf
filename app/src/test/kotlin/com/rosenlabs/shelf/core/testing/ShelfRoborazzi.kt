@@ -1,6 +1,7 @@
 package com.rosenlabs.shelf.core.testing
 
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.IntRect
@@ -11,6 +12,7 @@ import com.github.takahirom.roborazzi.RoborazziATFAccessibilityCheckOptions
 import com.github.takahirom.roborazzi.RoborazziATFAccessibilityChecker
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.github.takahirom.roborazzi.checkRoboAccessibility
 import com.google.android.apps.common.testing.accessibility.framework.AccessibilityCheckPreset
 import com.google.android.apps.common.testing.accessibility.framework.AccessibilityViewCheckResult
@@ -67,6 +69,21 @@ fun ComposeContentTestRule.captureScreen(name: String) {
     onRoot().checkRoboAccessibility(
         roborazziATFAccessibilityCheckOptions = ShelfRoborazzi.accessibility(cutByScreenEdge()),
     )
+}
+
+/**
+ * Like [captureScreen], for a screen with a dialog open: a dialog is a window of its own, so this captures every
+ * window, the dialog over the screen, and runs the accessibility checks on each.
+ */
+@OptIn(ExperimentalRoborazziApi::class)
+fun ComposeContentTestRule.captureScreenWithDialog(name: String) {
+    captureScreenRoboImage(ShelfRoborazzi.path(name), roborazziOptions = ShelfRoborazzi.options)
+    val windows = onAllNodes(isRoot())
+    repeat(windows.fetchSemanticsNodes().size) { index ->
+        windows[index].checkRoboAccessibility(
+            roborazziATFAccessibilityCheckOptions = ShelfRoborazzi.accessibility(cutByScreenEdge()),
+        )
+    }
 }
 
 /** The window bounds of every node the screen's edge cuts off: what is visible is smaller than its layout. */

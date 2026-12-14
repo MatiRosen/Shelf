@@ -38,6 +38,7 @@ class CatalogPhoneScreenshotTest(private val theme: ScreenshotTheme) {
                     products = staticPages(CatalogPreviewData.items(theme.locale)),
                     onAction = {},
                     onProductClick = {},
+                    cartSlots = cartSlotsSample(),
                 )
             }
         }
@@ -47,7 +48,14 @@ class CatalogPhoneScreenshotTest(private val theme: ScreenshotTheme) {
     @Test
     fun productDetail() {
         compose.setContent {
-            ShelfTheme { ProductDetailScreen(CatalogPreviewData.detail(theme.locale), showBack = true, onBack = {}) }
+            ShelfTheme {
+                ProductDetailScreen(
+                    state = CatalogPreviewData.detail(theme.locale),
+                    showBack = true,
+                    onBack = {},
+                    cartControl = cartSlotsSample(quantities = emptyMap()).detailControl,
+                )
+            }
         }
         compose.captureScreen("product_detail_phone_${theme.suffix}")
     }

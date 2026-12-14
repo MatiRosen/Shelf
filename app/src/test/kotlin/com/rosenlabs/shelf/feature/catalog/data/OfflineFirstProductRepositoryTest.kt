@@ -72,8 +72,12 @@ class OfflineFirstProductRepositoryTest {
     fun `a refresh the cache cannot store is an unexpected error and keeps the cached products`() = runTest {
         api.products = listOf(dto(1))
         repository.refresh()
-        // Two products with one id break the primary key, so Room cannot store the answer.
-        api.products = listOf(dto(2), dto(2))
+        // The trigger makes SQLite refuse product 2, as a full disk would refuse the write.
+        database.openHelper.writableDatabase.execSQL(
+            "CREATE TRIGGER refuse_product_2 BEFORE INSERT ON products WHEN NEW.id = 2 " +
+                "BEGIN SELECT RAISE(ABORT, 'disk full'); END",
+        )
+        api.products = listOf(dto(2))
 
         assertEquals(DataResult.Failure(DataError.UNEXPECTED), repository.refresh())
         assertEquals(listOf(1), repository.find(CatalogQuery(), offset = 0, limit = 10).map { it.id })

@@ -9,6 +9,7 @@ fun productEntity(
     title: String = "Product $id",
     price: String = "109.95",
     category: String = "electronics",
+    discontinued: Boolean = false,
 ) = ProductEntity(
     id = id,
     title = title,
@@ -20,4 +21,5 @@ fun productEntity(
     imageUrl = "https://fakestoreapi.com/img/$id.png",
     ratingRate = 3.9,
     ratingCount = 120,
+    discontinued = discontinued,
 )

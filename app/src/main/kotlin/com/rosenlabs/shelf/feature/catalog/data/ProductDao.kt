@@ -1,29 +1,36 @@
 package com.rosenlabs.shelf.feature.catalog.data
 
 import androidx.room.Dao
-import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Transaction
+import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
-/** Keeps the cached products: replaces them after a refresh and observes them. */
+/** Keeps the cached products: stores each refresh and observes them. */
 @Dao
 abstract class ProductDao {
 
-    @Query("SELECT * FROM products WHERE id = :id")
+    /** A product on sale, or null. */
+    @Query("SELECT * FROM products WHERE id = :id AND discontinued = 0")
     abstract fun observe(id: Int): Flow<ProductEntity?>
 
-    /** Replaces the cache in one transaction, so products the API no longer returns disappear. */
+    /** The products with these [ids], discontinued ones included. */
+    @Query("SELECT * FROM products WHERE id IN (:ids)")
+    abstract fun observeByIds(ids: Collection<Int>): Flow<List<ProductEntity>>
+
+    /**
+     * Stores a refresh in one transaction: every product is marked discontinued, then the API's are stored on sale.
+     * A product FakeStore no longer returns stays, discontinued, so a cart can still name it.
+     */
     @Transaction
-    open suspend fun replaceAll(products: List<ProductEntity>) {
-        deleteAll()
-        insertAll(products)
+    open suspend fun storeRefresh(products: List<ProductEntity>) {
+        discontinueAll()
+        upsertAll(products)
     }
 
-    @Query("DELETE FROM products")
-    abstract suspend fun deleteAll()
+    @Query("UPDATE products SET discontinued = 1")
+    abstract suspend fun discontinueAll()
 
-    @Insert
-    abstract suspend fun insertAll(products: List<ProductEntity>)
-
+    @Upsert
+    abstract suspend fun upsertAll(products: List<ProductEntity>)
 }

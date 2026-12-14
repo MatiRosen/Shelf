@@ -37,6 +37,7 @@ class CatalogPhoneStatesScreenshotTest(private val sample: CatalogStateSample) {
                     products = staticPages(sample.items(theme.locale)),
                     onAction = {},
                     onProductClick = {},
+                    cartSlots = cartSlotsSample(quantities = emptyMap()),
                 )
             }
         }

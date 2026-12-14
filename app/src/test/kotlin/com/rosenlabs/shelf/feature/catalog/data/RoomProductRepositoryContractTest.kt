@@ -28,11 +28,18 @@ class RoomProductRepositoryContractTest : ProductRepositoryContract() {
         database.close()
     }
 
-    /** Stores [products] the way the app does: through a refresh from the API. */
+    /**
+     * Stores [products] the way the app does: one refresh from the API with every product, then one with the products
+     * on sale only, so the others become discontinued.
+     */
     override suspend fun repositoryWith(vararg products: Product): ProductRepository {
         val api = InMemoryFakeStoreApi().apply { this.products = products.map { it.toDto() } }
         val dispatcher = UnconfinedTestDispatcher()
-        return OfflineFirstProductRepository(api, database, dispatcher, dispatcher).also { it.refresh() }
+        return OfflineFirstProductRepository(api, database, dispatcher, dispatcher).also { repository ->
+            repository.refresh()
+            api.products = products.filterNot { it.isDiscontinued }.map { it.toDto() }
+            repository.refresh()
+        }
     }
 
     private fun Product.toDto() = ProductDto(

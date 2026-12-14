@@ -1,13 +1,18 @@
 package com.rosenlabs.shelf.feature.catalog.presentation
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.rosenlabs.shelf.core.designsystem.theme.ShelfTheme
@@ -108,5 +113,26 @@ class ProductDetailScreenTest {
         show(ProductDetailUiState.Loading)
 
         compose.onNodeWithTag(ProductDetailTestTags.LOADING).assertIsDisplayed()
+    }
+
+    @Test
+    fun `the detail shows the cart's control for its product`() {
+        compose.setContent {
+            ShelfTheme {
+                ProductDetailScreen(
+                    state = CatalogPreviewData.detail(Locale.US),
+                    showBack = true,
+                    onBack = {},
+                    cartControl = { id -> Box(Modifier.size(48.dp).testTag(testDetailControl(id))) },
+                )
+            }
+        }
+
+        compose.onNodeWithTag(testDetailControl(1)).performScrollTo().assertIsDisplayed()
+    }
+
+    private companion object {
+        /** The tag of the stand-in this test puts in the detail's cart slot. */
+        fun testDetailControl(productId: Int) = "test_detail_control_$productId"
     }
 }

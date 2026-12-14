@@ -44,7 +44,7 @@ Hooks in `.claude/hooks/`, registered in `.claude/settings.json`. They need Pyth
 |---|---|---|
 | `gitflow_guard.py` | Before every Bash call | Blocks `git commit` on `main` or `develop` (except to conclude a merge), `git push` to them in any refspec form, and commit subjects that are not Conventional Commits or are longer than 72 characters |
 | `tests_before_pr.py` | Before `gh pr create` | Blocks the PR while the working tree has uncommitted changes or untracked files, then runs the hook tests and `./gradlew testDebugUnitTest`, and blocks the PR if anything fails |
-| `layer_guard.py` | After every Kotlin edit | Reports imports that break rules 2 and 3 |
+| `layer_guard.py` | After every Kotlin edit | Reports imports that break rules 2 and 3, and cycles between features |
 
 What `gitflow_guard.py` counts as a push to `main` or `develop`: a refspec that names them (`develop`, `HEAD:main`, `+refs/heads/develop`); `HEAD`, `@`, no refspec, or a name the shell computes (`$(git branch --show-current)`) while one of them is checked out; `--all`, `--mirror` and `:`, which push every branch; and a refspec glob that matches them. A push of tags alone is allowed. It finds `git` with any global options (`git -C app --no-pager push`) and inside `bash -c`, `eval`, `$(...)` and backticks; quoted text and heredoc bodies are only text, so a message can mention `git push origin main`. It does not check other subcommands that create commits locally (`merge`, `cherry-pick`, `revert`, `rebase`): those commits cannot reach `main` or `develop` on GitHub, because pushing to them is blocked by this hook and by the GitHub ruleset (rule 9).
 
@@ -105,6 +105,8 @@ com.rosenlabs.shelf           # app shell: Application, MainActivity, the naviga
 
 - Only the app shell lives in the root package. It wires the features together, so it may import any of them.
 - A feature never imports another feature's `data` or `presentation`. When two features need the same thing, it goes to `core` or behind a domain interface.
+- Features depend on each other without cycles. When one feature shows another's controls (the catalog shows the
+  cart's), it takes them as composable slots that the app shell fills.
 - Architecture tests (Konsist) enforce these rules. A new rule gets a new architecture test.
 
 ### 4. Dependency injection with Hilt

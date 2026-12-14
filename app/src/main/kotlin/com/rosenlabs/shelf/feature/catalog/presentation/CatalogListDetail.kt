@@ -26,6 +26,7 @@ import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.paging.compose.LazyPagingItems
 import androidx.window.core.layout.WindowSizeClass.Companion.HEIGHT_DP_MEDIUM_LOWER_BOUND
 import com.rosenlabs.shelf.R
+import com.rosenlabs.shelf.core.designsystem.component.FullScreenMessage
 import com.rosenlabs.shelf.core.designsystem.theme.ShelfTheme
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -46,6 +47,7 @@ fun CatalogListDetail(
     onShowProduct: (Int) -> Unit,
     modifier: Modifier = Modifier,
     navigator: ThreePaneScaffoldNavigator<Int> = rememberCatalogNavigator(),
+    cartSlots: CatalogCartSlots = CatalogCartSlots(),
 ) {
     val scope = rememberCoroutineScope()
     val selectedId = navigator.currentDestination?.contentKey
@@ -69,6 +71,7 @@ fun CatalogListDetail(
                             scope.launch { navigator.navigateTo(ListDetailPaneScaffoldRole.Detail, id) }
                         },
                         selectedProductId = selectedId,
+                        cartSlots = cartSlots,
                     )
                 }
             },
@@ -85,6 +88,7 @@ fun CatalogListDetail(
                             state = detailState,
                             showBack = listIsHidden,
                             onBack = { scope.launch { navigator.navigateBack() } },
+                            cartControl = cartSlots.detailControl,
                         )
                     }
                 }

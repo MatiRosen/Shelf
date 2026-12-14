@@ -39,6 +39,8 @@ import androidx.window.core.layout.WindowSizeClass.Companion.HEIGHT_DP_MEDIUM_LO
 import androidx.window.core.layout.WindowSizeClass.Companion.WIDTH_DP_MEDIUM_LOWER_BOUND
 import coil3.compose.AsyncImage
 import com.rosenlabs.shelf.R
+import com.rosenlabs.shelf.core.designsystem.component.FullScreenMessage
+import com.rosenlabs.shelf.core.designsystem.component.LoadingMessage
 import com.rosenlabs.shelf.core.designsystem.theme.ShelfTheme
 import java.util.Locale
 
@@ -53,6 +55,7 @@ fun ProductDetailScreen(
     showBack: Boolean,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    cartControl: @Composable (productId: Int) -> Unit = {},
 ) {
     Scaffold(
         modifier = modifier.testTag(ProductDetailTestTags.SCREEN),
@@ -84,7 +87,7 @@ fun ProductDetailScreen(
                 iconRes = R.drawable.ic_error,
                 isAlert = true,
             )
-            is ProductDetailUiState.Content -> ProductDetailContent(state.product, bodyModifier)
+            is ProductDetailUiState.Content -> ProductDetailContent(state.product, cartControl, bodyModifier)
         }
     }
 }
@@ -94,14 +97,22 @@ fun ProductDetailScreen(
  * left and the text scrolls beside it, so the title and the price show without scrolling.
  */
 @Composable
-private fun ProductDetailContent(product: ProductDetail, modifier: Modifier = Modifier) {
+private fun ProductDetailContent(
+    product: ProductDetail,
+    cartControl: @Composable (productId: Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     if (isWideButShort()) {
         Row(
             modifier = modifier.padding(16.dp).testTag(ProductDetailTestTags.CONTENT),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             ProductPhoto(product.imageUrl, Modifier.weight(PHOTO_WIDTH_WEIGHT).fillMaxHeight())
-            ProductFacts(product, Modifier.weight(FACTS_WIDTH_WEIGHT).verticalScroll(rememberScrollState()))
+            ProductFacts(
+                product = product,
+                cartControl = cartControl,
+                modifier = Modifier.weight(FACTS_WIDTH_WEIGHT).verticalScroll(rememberScrollState()),
+            )
         }
     } else {
         Column(
@@ -112,7 +123,7 @@ private fun ProductDetailContent(product: ProductDetail, modifier: Modifier = Mo
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             ProductPhoto(product.imageUrl, Modifier.fillMaxWidth().height(280.dp))
-            ProductFacts(product)
+            ProductFacts(product, cartControl)
         }
     }
 }
@@ -145,9 +156,13 @@ private fun ProductPhoto(imageUrl: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** Title, price, category, rating and description, one under the other. */
+/** Title, price, the cart's control, category, rating and description, one under the other. */
 @Composable
-private fun ProductFacts(product: ProductDetail, modifier: Modifier = Modifier) {
+private fun ProductFacts(
+    product: ProductDetail,
+    cartControl: @Composable (productId: Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
             text = product.title,
@@ -160,6 +175,7 @@ private fun ProductFacts(product: ProductDetail, modifier: Modifier = Modifier) 
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.primary,
         )
+        cartControl(product.id)
         Surface(
             shape = MaterialTheme.shapes.small,
             color = MaterialTheme.colorScheme.secondaryContainer,

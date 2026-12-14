@@ -30,6 +30,18 @@ class ArchitectureTest {
     }
 
     @Test
+    fun `features depend on each other without cycles`() {
+        val facts = files.map { file ->
+            LayerRules.FileFacts(
+                packageName = file.packagee?.name.orEmpty(),
+                usedNames = file.imports.map { it.name } + LayerRules.qualifiedReferences(file.text),
+            )
+        }
+
+        assertEquals(emptyList<String>(), LayerRules.featureCycles(LayerRules.featureDependencies(facts)))
+    }
+
+    @Test
     fun `classes follow the naming rules`() {
         val violations = Konsist.scopeFromProduction().classes().flatMap { declaration ->
             val publicFunctions = declaration.functions(includeNested = false).filter { it.hasPublicOrDefaultModifier }
