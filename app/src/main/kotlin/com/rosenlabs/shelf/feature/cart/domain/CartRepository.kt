@@ -6,6 +6,9 @@ import kotlinx.coroutines.flow.Flow
 /**
  * The cart's items, kept on the device.
  *
+ * [observeItems] follows the Observer pattern (https://refactoring.guru/es/design-patterns/observer): the cart screen
+ * and the catalog's controls subscribe to the items and are told about every change, whichever screen made it.
+ *
  * Repository pattern (Martin Fowler, Patterns of Enterprise Application Architecture), see docs/design-patterns.md.
  */
 interface CartRepository {

@@ -51,6 +51,7 @@ Clean Architecture con MVVM, organizada por feature en un solo módulo:
 com.rosenlabs.shelf            app: Application, MainActivity, navegación, la base de datos Room
 ├── core/                      infraestructura compartida: red, base de datos, formato de precios, tema
 └── feature/
+    ├── cart/                  data · domain · presentation · di (el carrito, guardado en Room)
     ├── catalog/               data · domain · presentation · di
     └── exchangerate/          data · domain · di (la cotización del dólar)
 ```
