@@ -2,6 +2,7 @@ package com.rosenlabs.shelf
 
 import android.content.Context
 import androidx.room.Room
+import com.rosenlabs.shelf.feature.cart.data.CartDatabase
 import com.rosenlabs.shelf.feature.catalog.data.CatalogDatabase
 import com.rosenlabs.shelf.feature.exchangerate.data.ExchangeRateDatabase
 import dagger.Binds
@@ -22,6 +23,9 @@ abstract class DatabaseModule {
 
     @Binds
     abstract fun exchangeRateDatabase(database: ShelfDatabase): ExchangeRateDatabase
+
+    @Binds
+    abstract fun cartDatabase(database: ShelfDatabase): CartDatabase
 
     companion object {
 
