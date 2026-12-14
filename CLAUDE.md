@@ -176,6 +176,7 @@ com.rosenlabs.shelf           # app shell: Application, MainActivity, the naviga
 ./gradlew detekt               # Kotlin and Compose static analysis (config/detekt/detekt.yml)
 ./gradlew koverVerifyDebug     # at least 80% line coverage; koverHtmlReportDebug writes the report
 ./gradlew compareRoborazziDebug # screenshots against the references, for local review (never record on Windows)
+python tools/launcher_icon.py   # after changing the launcher icon's vectors: draws its WebP icons for API 24 and 25
 ```
 
 Reference screenshots are recorded on Linux in CI: add the `record-screenshots` label to the PR. Robolectric draws
