@@ -19,23 +19,37 @@ def source(*imports: str) -> str:
 
 
 def write_feature_file(main: Path, feature: str, *imports: str) -> Path:
-    """A presentation file of [feature] under the main sources at [main], with [imports]; returns its path."""
-    file = main / f"feature/{feature}/presentation/Screen.kt"
+    """A screen file of [feature] under the main sources at [main], with [imports]; returns its path."""
+    file = main / f"feature/{feature}/presentation/list/Screen.kt"
     file.parent.mkdir(parents=True, exist_ok=True)
-    lines = [f"package com.rosenlabs.shelf.feature.{feature}.presentation", ""] + [f"import {name}" for name in imports]
+    lines = [f"package com.rosenlabs.shelf.feature.{feature}.presentation.list", ""] + [f"import {name}" for name in imports]
     file.write_text("\n".join(lines + ["", "class Screen"]), encoding="utf-8")
     return file
 
 
+class LocationTest(unittest.TestCase):
+    def test_finds_the_feature_and_layer_of_a_file_in_a_sub_package(self):
+        cases = {
+            "feature/cart/domain/usecase/AddToCartUseCase.kt": ("feature", "cart", "domain"),
+            "feature/catalog/presentation/list/CatalogScreen.kt": ("feature", "catalog", "presentation"),
+            "feature/catalog/data/local/ProductDao.kt": ("feature", "catalog", "data"),
+            "feature/cart/data/RoomCartRepository.kt": ("feature", "cart", "data"),
+            "feature/cart/di/CartModule.kt": ("feature", "cart", "di"),
+        }
+        for rest, expected in cases.items():
+            with self.subTest(rest=rest):
+                self.assertEqual(expected, layer_guard.location(f"{MAIN}/{rest}"))
+
+
 class DomainRulesTest(unittest.TestCase):
-    path = f"{MAIN}/feature/cart/domain/AddToCartUseCase.kt"
+    path = f"{MAIN}/feature/cart/domain/usecase/AddToCartUseCase.kt"
 
     def test_allows_pure_kotlin_domain_and_javax_inject(self):
         imports = (
             "javax.inject.Inject",
             "kotlinx.coroutines.flow.Flow",
-            "com.rosenlabs.shelf.feature.cart.domain.CartRepository",
-            "com.rosenlabs.shelf.feature.catalog.domain.Product",
+            "com.rosenlabs.shelf.feature.cart.domain.repository.CartRepository",
+            "com.rosenlabs.shelf.feature.catalog.domain.model.Product",
             "com.rosenlabs.shelf.core.domain.Money",
         )
         self.assertEqual([], layer_guard.violations(self.path, source(*imports)))
@@ -48,20 +62,20 @@ class DomainRulesTest(unittest.TestCase):
 
     def test_rejects_other_layers_and_framework_core(self):
         self.assertIn("must not import data", layer_guard.violations(
-            self.path, source("com.rosenlabs.shelf.feature.cart.data.CartDao"))[0])
+            self.path, source("com.rosenlabs.shelf.feature.cart.data.local.CartDao"))[0])
         self.assertIn("core.domain", layer_guard.violations(
             self.path, source("com.rosenlabs.shelf.core.database.ShelfDatabase"))[0])
 
 
 class PresentationRulesTest(unittest.TestCase):
-    path = f"{MAIN}/feature/catalog/presentation/CatalogViewModel.kt"
+    path = f"{MAIN}/feature/catalog/presentation/list/CatalogViewModel.kt"
 
     def test_allows_domain_and_androidx(self):
-        imports = ("androidx.lifecycle.ViewModel", "com.rosenlabs.shelf.feature.catalog.domain.GetProductsUseCase")
+        imports = ("androidx.lifecycle.ViewModel", "com.rosenlabs.shelf.feature.catalog.domain.usecase.GetCatalogPageUseCase")
         self.assertEqual([], layer_guard.violations(self.path, source(*imports)))
 
     def test_rejects_data_and_di(self):
-        for imported in ("com.rosenlabs.shelf.feature.catalog.data.ProductDto",
+        for imported in ("com.rosenlabs.shelf.feature.catalog.data.remote.ProductDto",
                          "com.rosenlabs.shelf.feature.catalog.di.CatalogModule"):
             with self.subTest(imported=imported):
                 self.assertIn("go through the domain", layer_guard.violations(self.path, source(imported))[0])
@@ -83,27 +97,27 @@ class PresentationRulesTest(unittest.TestCase):
 class CrossFeatureAndCoreRulesTest(unittest.TestCase):
     def test_rejects_another_features_internals(self):
         path = f"{MAIN}/feature/cart/data/OfflineFirstCartRepository.kt"
-        found = layer_guard.violations(path, source("com.rosenlabs.shelf.feature.catalog.data.ProductDao"))
+        found = layer_guard.violations(path, source("com.rosenlabs.shelf.feature.catalog.data.local.ProductDao"))
         self.assertIn("another feature's data", found[0])
 
     def test_rejects_data_importing_presentation(self):
         path = f"{MAIN}/feature/cart/data/OfflineFirstCartRepository.kt"
-        found = layer_guard.violations(path, source("com.rosenlabs.shelf.feature.cart.presentation.CartUiState"))
+        found = layer_guard.violations(path, source("com.rosenlabs.shelf.feature.cart.presentation.screen.CartUiState"))
         self.assertIn("data must not import presentation", found[0])
 
     def test_rejects_core_importing_a_feature(self):
         path = f"{MAIN}/core/database/ShelfDatabase.kt"
-        found = layer_guard.violations(path, source("com.rosenlabs.shelf.feature.cart.data.CartItemEntity"))
+        found = layer_guard.violations(path, source("com.rosenlabs.shelf.feature.cart.data.local.CartItemEntity"))
         self.assertIn("core must not depend on a feature", found[0])
 
     def test_ignores_tests_and_files_outside_the_app_package(self):
-        imports = source("com.rosenlabs.shelf.feature.cart.data.CartDao", "android.content.Context")
+        imports = source("com.rosenlabs.shelf.feature.cart.data.local.CartDao", "android.content.Context")
         self.assertEqual([], layer_guard.violations(
-            "app/src/test/kotlin/com/rosenlabs/shelf/feature/cart/domain/AddToCartUseCaseTest.kt", imports))
+            "app/src/test/kotlin/com/rosenlabs/shelf/feature/cart/domain/usecase/AddToCartUseCaseTest.kt", imports))
         self.assertEqual([], layer_guard.violations("build.gradle.kts", imports))
 
     def test_handles_windows_separators(self):
-        path = f"{MAIN}/feature/cart/domain/Cart.kt".replace("/", "\\")
+        path = f"{MAIN}/feature/cart/domain/model/Cart.kt".replace("/", "\\")
         self.assertEqual(1, len(layer_guard.violations(path, source("android.net.Uri"))))
 
 
@@ -120,14 +134,14 @@ class FeatureCycleTest(unittest.TestCase):
     def test_flags_an_edit_that_closes_a_cycle(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / MAIN
-            cart = root / "feature/cart/domain/ObserveCartUseCase.kt"
-            catalog = root / "feature/catalog/presentation/CatalogScreen.kt"
+            cart = root / "feature/cart/domain/usecase/ObserveCartUseCase.kt"
+            catalog = root / "feature/catalog/presentation/list/CatalogScreen.kt"
             cart.parent.mkdir(parents=True)
             catalog.parent.mkdir(parents=True)
-            cart.write_text("package com.rosenlabs.shelf.feature.cart.domain\n"
-                            "import com.rosenlabs.shelf.feature.catalog.domain.ProductRepository\n")
-            source_text = ("package com.rosenlabs.shelf.feature.catalog.presentation\n"
-                           "import com.rosenlabs.shelf.feature.cart.domain.PricedCart\n")
+            cart.write_text("package com.rosenlabs.shelf.feature.cart.domain.usecase\n"
+                            "import com.rosenlabs.shelf.feature.catalog.domain.repository.ProductRepository\n")
+            source_text = ("package com.rosenlabs.shelf.feature.catalog.presentation.list\n"
+                           "import com.rosenlabs.shelf.feature.cart.domain.model.PricedCart\n")
             catalog.write_text(source_text)
 
             found = layer_guard.cycle_violations(str(catalog), source_text)
@@ -140,8 +154,8 @@ class FeatureCycleTest(unittest.TestCase):
     def test_leaves_out_cycles_the_edited_feature_is_not_part_of(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / MAIN
-            write_feature_file(root, "cart", "com.rosenlabs.shelf.feature.catalog.domain.Product")
-            write_feature_file(root, "catalog", "com.rosenlabs.shelf.feature.cart.domain.CartItem")
+            write_feature_file(root, "cart", "com.rosenlabs.shelf.feature.catalog.domain.model.Product")
+            write_feature_file(root, "catalog", "com.rosenlabs.shelf.feature.cart.domain.model.CartItem")
             orders = write_feature_file(root, "orders")
 
             self.assertEqual([], layer_guard.cycle_violations(str(orders), orders.read_text(encoding="utf-8")))
@@ -157,7 +171,7 @@ class MainTest(unittest.TestCase):
     def test_flags_an_edited_file_with_exit_code_2(self):
         root = Path(tempfile.mkdtemp(prefix="shelf-layer-test-"))
         self.addCleanup(shutil.rmtree, root, True)
-        file = root / MAIN / "feature/cart/domain/Cart.kt"
+        file = root / MAIN / "feature/cart/domain/model/Cart.kt"
         file.parent.mkdir(parents=True)
         file.write_text(source("android.net.Uri"), encoding="utf-8")
         result = self.run_hook({"tool_name": "Write", "tool_input": {"file_path": str(file)}})
@@ -167,8 +181,8 @@ class MainTest(unittest.TestCase):
     def test_flags_a_cycle_between_features_with_exit_code_2(self):
         root = Path(tempfile.mkdtemp(prefix="shelf-layer-test-"))
         self.addCleanup(shutil.rmtree, root, True)
-        write_feature_file(root / MAIN, "catalog", "com.rosenlabs.shelf.feature.cart.domain.CartItem")
-        cart = write_feature_file(root / MAIN, "cart", "com.rosenlabs.shelf.feature.catalog.domain.Product")
+        write_feature_file(root / MAIN, "catalog", "com.rosenlabs.shelf.feature.cart.domain.model.CartItem")
+        cart = write_feature_file(root / MAIN, "cart", "com.rosenlabs.shelf.feature.catalog.domain.model.Product")
         result = self.run_hook({"tool_name": "Edit", "tool_input": {"file_path": str(cart)}})
         self.assertEqual(2, result.returncode)
         self.assertIn("features import each other: cart -> catalog -> cart", result.stderr)
