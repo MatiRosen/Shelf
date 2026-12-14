@@ -49,6 +49,8 @@ Como el repo todavía no tenía protección de ramas, el hook era la única barr
 
 **Las mediciones con 10.000 productos se hicieron en debug.** Sirvieron para comparar antes y después, pero los números absolutos eran los de un build de debug, que en mi celular es el doble de lento que el release. Me di cuenta porque la grilla se veía trabada, y recién ahí medimos los tres builds.
 
+**El arreglo de los errores de Room quedó a medias.** El primer review encontró que una escritura de Room que fallaba durante el refresh cerraba la app. Claude lo arregló para los productos y el PR decía que ya no pasaba, pero guardar la cotización del dólar seguía sin atrapar el error: con el disco lleno cancelaba el refresh y cerraba la app. Lo encontró un segundo `/review-pr` en otra sesión, y se arregló con un test que fallaba antes. Aprendí que un arreglo se busca en todos los lugares que hacen lo mismo, no solo donde apareció.
+
 ## Decisiones mías
 
 - **Tests antes de cada PR, no después de cada tarea.** Compilar tarda, así que el chequeo completo corre antes de abrir cada PR.
