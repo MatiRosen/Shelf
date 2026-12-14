@@ -83,4 +83,29 @@ class ObserveCartUseCaseTest {
             assertEquals(1, awaitItem().unavailableCount)
         }
     }
+
+    @Test
+    fun `follows the products again only when the set of products changes, and the rate once`() = runTest {
+        products.products.value = listOf(product(1, price = "10"), product(2, price = "20"))
+        cart.items.value = listOf(CartItem(1, 1, first))
+
+        observeCart().test {
+            assertEquals(1, awaitItem().units)
+            cart.items.value = listOf(CartItem(1, 2, first))
+            assertEquals(2, awaitItem().units)
+            cart.items.value = listOf(CartItem(1, 3, first))
+            assertEquals(3, awaitItem().units)
+            assertEquals(1, products.productsSubscriptions)
+            assertEquals(1, rates.latestSubscriptions)
+
+            cart.items.value = listOf(CartItem(1, 3, first), CartItem(2, 1, second))
+            assertEquals(listOf(1, 2), awaitItem().lines.map { it.item.productId })
+            assertEquals(2, products.productsSubscriptions)
+
+            cart.items.value = listOf(CartItem(1, 3, first))
+            assertEquals(listOf(1), awaitItem().lines.map { it.item.productId })
+            assertEquals(3, products.productsSubscriptions)
+            assertEquals(1, rates.latestSubscriptions)
+        }
+    }
 }
