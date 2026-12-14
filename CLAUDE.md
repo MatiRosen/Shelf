@@ -87,6 +87,8 @@ These apply to every task and are checked in every PR review.
 - `presentation` has the ViewModels, UI state and composables. It only talks to the domain, never to `data`,
   `core.database` or `core.network`.
 - Each screen's ViewModel exposes one immutable `UiState` as a `StateFlow`. User actions reach it as function calls.
+  A paged list is the one exception: it comes as a `Flow<PagingData>` beside the `UiState`, because a `PagingData`
+  is a stream to collect, not a value.
 
 ### 3. Package structure
 
@@ -151,6 +153,11 @@ com.rosenlabs.shelf           # app shell: Application, MainActivity, the naviga
 - Use `viewModelScope` in ViewModels, and expose state with `stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initial)`.
 - Collect in Compose with `collectAsStateWithLifecycle()`.
 - In production code: no `GlobalScope`, no `runBlocking` and no `Thread.sleep`.
+- Nothing blocks the main thread. Room's `suspend` functions are main-safe. Network calls go through `networkResult`,
+  which runs them on the injected `@IoDispatcher`, and Retrofit gets the `OkHttpClient` lazily (`buildRetrofit`), so
+  the client is built on the first call, off the main thread. Any other work that grows with the data (mapping a whole
+  answer, reading and formatting a page) moves to an injected dispatcher with `withContext`. Debug builds log
+  main-thread disk and network access with `StrictMode`.
 - Room returns `Flow` for data we observe and `suspend` functions for writes. Retrofit uses `suspend` functions.
 - Map exceptions to domain errors at the `data` boundary. Rethrow `CancellationException`: never swallow it.
 
@@ -166,7 +173,11 @@ com.rosenlabs.shelf           # app shell: Application, MainActivity, the naviga
 ./gradlew lint                 # Android lint
 ./gradlew detekt               # Kotlin and Compose static analysis (config/detekt/detekt.yml)
 ./gradlew koverVerifyDebug     # at least 80% line coverage; koverHtmlReportDebug writes the report
+./gradlew compareRoborazziDebug # screenshots against the references, for local review (never record on Windows)
 ```
+
+Reference screenshots are recorded on Linux in CI: add the `record-screenshots` label to the PR. Robolectric draws
+text differently on each OS, so images recorded on Windows are never committed.
 
 ## CI
 
@@ -174,10 +185,11 @@ GitHub Actions, in `.github/`:
 
 | Workflow | When | What it does |
 |---|---|---|
-| `ci.yml` | Every PR, and every push to `develop` and `main` | Runs the hook tests, then `./gradlew detekt lint testDebugUnitTest koverVerifyDebug koverHtmlReportDebug assembleDebug --continue`. If something fails, it uploads the test, lint, detekt and Kover reports as the `reports` artifact |
+| `ci.yml` | Every PR, and every push to `develop` and `main` | Runs the hook tests, then `./gradlew detekt lint testDebugUnitTest -Proborazzi.test.verify=true koverVerifyDebug koverHtmlReportDebug assembleDebug --continue`, which also compares every screenshot with its reference image. If something fails, it uploads the test, lint, detekt and Kover reports and the screenshot diffs as the `reports` artifact |
+| `screenshots.yml` | The `record-screenshots` label on a PR from this repository | Records the reference images with `./gradlew recordRoborazziDebug`, commits them to the PR's branch and removes the label. A push made with `GITHUB_TOKEN` runs no CI: GitHub lists that commit's CI run as `action_required`, with no jobs, which is not a failure. The next push to the branch verifies the images: run `git pull --ff-only` before it. Until the images are recorded, a new screenshot test fails CI |
 | `release.yml` | A pushed `v*` tag | Builds the signed release APK, checks its signature and that its `versionName` matches the tag, and creates the GitHub Release with the APK and the tag's section of `CHANGELOG.md` |
 
-- Both workflows use `.github/actions/setup-android-build`: JDK 21 (Temurin), Gradle with the `basic` cache of `setup-gradle`, and the `compileSdk` platform when the runner image lacks it. When `compileSdk` changes, change `PLATFORM` there too.
+- All three workflows use `.github/actions/setup-android-build`: JDK 21 (Temurin), Gradle with the `basic` cache of `setup-gradle`, and the `compileSdk` platform when the runner image lacks it. When `compileSdk` changes, change `PLATFORM` there too.
 - Only runs on `develop` and `main` save the Gradle cache, and a PR restores its base branch's. The cache key is a hash of the build files (`*.gradle*`, `gradle/libs.versions.toml`, `gradle-wrapper.properties`), so a PR that changes one of them starts from an empty cache.
 - A new push to a PR cancels that PR's older run.
 - To read a red run: `gh run view <id> --log-failed`. To get its reports: `gh run download <id> -n reports`.

@@ -6,6 +6,8 @@ plugins {
   alias(libs.plugins.hilt)
   alias(libs.plugins.detekt)
   alias(libs.plugins.kover)
+  alias(libs.plugins.room)
+  alias(libs.plugins.roborazzi)
 }
 
 // Release signing comes from environment variables, which release.yml sets from repository secrets. With none of
@@ -43,7 +45,10 @@ android {
 
   buildTypes {
     release {
-      isMinifyEnabled = false
+      // R8 shrinks, optimizes and obfuscates the release: on a phone it halved the slowest frames when switching
+      // categories and cut the APK from 11.4 MB to 2.0 MB. The libraries ship their own keep rules.
+      isMinifyEnabled = true
+      isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       signingConfig = signingConfigs.findByName("release")
     }
@@ -55,7 +60,7 @@ android {
   buildFeatures {
     compose = true
     aidl = false
-    buildConfig = false
+    buildConfig = true
     shaders = false
   }
   testOptions {
@@ -63,6 +68,10 @@ android {
       // Robolectric needs the merged resources and manifest.
       isIncludeAndroidResources = true
     }
+  }
+  androidResources {
+    // Lists English and Spanish in the system's per-app language settings (Android 13+).
+    generateLocaleConfig = true
   }
 
   packaging {
@@ -103,6 +112,16 @@ kover {
   }
 }
 
+room {
+  // Exported schemas are committed: every schema change after a release needs a tested migration (CLAUDE.md rule 12).
+  schemaDirectory("$projectDir/schemas")
+}
+
+roborazzi {
+  // Reference images. They are recorded on Linux in CI only: Robolectric draws text differently on each OS.
+  outputDir.set(file("src/test/screenshots"))
+}
+
 dependencies {
   val composeBom = platform(libs.androidx.compose.bom)
   implementation(composeBom)
@@ -121,6 +140,9 @@ dependencies {
   implementation(libs.androidx.compose.ui)
   implementation(libs.androidx.compose.ui.tooling.preview)
   implementation(libs.androidx.compose.material3)
+  // List-detail layout (versions from the Compose BOM)
+  implementation(libs.androidx.compose.material3.adaptive.layout)
+  implementation(libs.androidx.compose.material3.adaptive.navigation)
   // Tooling
   debugImplementation(libs.androidx.compose.ui.tooling)
   // Instrumented tests
@@ -130,12 +152,16 @@ dependencies {
   // Local tests: jUnit, coroutines, Android runner
   testImplementation(libs.junit)
   testImplementation(libs.kotlinx.coroutines.test)
+  testImplementation(libs.turbine)
+  testImplementation(libs.androidx.paging.testing)
   testImplementation(libs.konsist)
   testImplementation(composeBom)
   testImplementation(libs.androidx.compose.ui.test.junit4)
   testImplementation(libs.androidx.test.core)
   testImplementation(libs.androidx.test.ext.junit)
   testImplementation(libs.robolectric)
+  testImplementation(libs.roborazzi)
+  testImplementation(libs.roborazzi.accessibility.check)
 
   // Instrumented tests: jUnit rules and runners
   androidTestImplementation(libs.androidx.test.core)
@@ -143,14 +169,38 @@ dependencies {
   androidTestImplementation(libs.androidx.test.runner)
   androidTestImplementation(libs.androidx.test.espresso.core)
 
+  // Local persistence
+  implementation(libs.androidx.room.runtime)
+  implementation(libs.androidx.room.ktx)
+  implementation(libs.androidx.paging.common)
+  implementation(libs.androidx.paging.compose)
+  ksp(libs.androidx.room.compiler)
+
+  // Images: Coil loads FakeStore's product photos over OkHttp
+  implementation(libs.coil.compose)
+  implementation(libs.coil.network.okhttp)
+  testImplementation(libs.coil.test)
+
   // Navigation
   implementation(libs.androidx.navigation.compose)
+
+  // Networking: Retrofit with kotlinx.serialization on OkHttp
+  implementation(libs.kotlinx.serialization.json)
+  implementation(libs.retrofit)
+  implementation(libs.retrofit.converter.kotlinx.serialization)
+  implementation(libs.okhttp)
+  implementation(libs.okhttp.logging.interceptor)
+  testImplementation(libs.okhttp.mockwebserver)
 
   // Dependency injection. Hilt 2.61 reads Kotlin metadata with kotlin-metadata-jvm 2.3, which cannot read
   // Kotlin 2.5 classes; the newer version on the KSP classpath replaces it.
   implementation(libs.hilt.android)
   ksp(libs.hilt.compiler)
   ksp(libs.kotlin.metadata.jvm)
+  implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
+  testImplementation(libs.hilt.android.testing)
+  kspTest(libs.hilt.compiler)
+  kspTest(libs.kotlin.metadata.jvm)
 
   // Compose rules 0.5+ need detekt 2 (alpha); 0.4.28 is the last release for detekt 1.23.
   detektPlugins(libs.compose.rules.detekt)

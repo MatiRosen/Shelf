@@ -59,6 +59,18 @@ class LayerRulesTest {
     }
 
     @Test
+    fun `the domain never sees Paging`() {
+        // Paging is a loading strategy, so it stays in presentation: the domain reads pages by offset and limit.
+        // androidx is already forbidden in the domain; this keeps Paging out if that rule is ever loosened.
+        val violations = LayerRules.importViolations(
+            packageName = "com.rosenlabs.shelf.feature.catalog.domain",
+            imports = listOf("androidx.paging.PagingData", "androidx.paging.PagingSource"),
+        )
+
+        assertEquals(2, violations.size)
+    }
+
+    @Test
     fun `domain uses only domain code from its feature and from core`() {
         val violations = LayerRules.importViolations(
             packageName = "com.rosenlabs.shelf.feature.cart.domain",

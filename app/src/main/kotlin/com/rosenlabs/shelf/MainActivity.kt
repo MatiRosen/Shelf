@@ -23,7 +23,9 @@ class MainActivity : ComponentActivity() {
                 Surface(
                     modifier = Modifier.fillMaxSize().testTag(ShelfAppTestTags.ROOT),
                     color = MaterialTheme.colorScheme.background,
-                ) {}
+                ) {
+                    ShelfNavHost()
+                }
             }
         }
     }
