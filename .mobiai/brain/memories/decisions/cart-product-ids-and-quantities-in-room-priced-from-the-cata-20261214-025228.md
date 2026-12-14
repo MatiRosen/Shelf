@@ -25,7 +25,7 @@ One source of truth for products and prices. A copy in the cart would go stale w
 The user, on 2026-12-13, in the cart's design session and in the plan's review, accepting Claude's recommendations.
 
 ### Files
-- app/src/main/kotlin/com/rosenlabs/shelf/feature/cart/domain/ObserveCartUseCase.kt
-- app/src/main/kotlin/com/rosenlabs/shelf/feature/cart/domain/CartItem.kt
-- app/src/main/kotlin/com/rosenlabs/shelf/feature/cart/data/CartDao.kt
-- app/src/main/kotlin/com/rosenlabs/shelf/feature/cart/data/CartMigrations.kt
+- app/src/main/kotlin/com/rosenlabs/shelf/feature/cart/domain/usecase/ObserveCartUseCase.kt
+- app/src/main/kotlin/com/rosenlabs/shelf/feature/cart/domain/model/CartItem.kt
+- app/src/main/kotlin/com/rosenlabs/shelf/feature/cart/data/local/CartDao.kt
+- app/src/main/kotlin/com/rosenlabs/shelf/feature/cart/data/local/CartMigrations.kt

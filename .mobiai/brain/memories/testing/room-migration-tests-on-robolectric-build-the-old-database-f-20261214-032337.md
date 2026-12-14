@@ -22,5 +22,5 @@ Checked on 2026-12-13: removing a migration's `CREATE INDEX` makes its tests fai
 
 ### Files
 - app/src/test/kotlin/com/rosenlabs/shelf/MigrationTestDatabase.kt
-- app/src/test/kotlin/com/rosenlabs/shelf/feature/catalog/data/ProductMigrationsTest.kt
-- app/src/test/kotlin/com/rosenlabs/shelf/feature/cart/data/CartMigrationsTest.kt
+- app/src/test/kotlin/com/rosenlabs/shelf/feature/catalog/data/local/ProductMigrationsTest.kt
+- app/src/test/kotlin/com/rosenlabs/shelf/feature/cart/data/local/CartMigrationsTest.kt

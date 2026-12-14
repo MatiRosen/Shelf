@@ -19,5 +19,5 @@ In a Robolectric test:
 - assertIsFocused alone passes without the fix.
 
 ### Files
-- app/src/main/kotlin/com/rosenlabs/shelf/feature/cart/presentation/SwapFocus.kt
-- app/src/test/kotlin/com/rosenlabs/shelf/feature/cart/presentation/CartControlsTest.kt
+- app/src/main/kotlin/com/rosenlabs/shelf/feature/cart/presentation/controls/SwapFocus.kt
+- app/src/test/kotlin/com/rosenlabs/shelf/feature/cart/presentation/controls/CartControlsTest.kt

@@ -37,4 +37,4 @@ The user, on 2026-12-13: "nothing may block the main thread; the app must not fr
 ### Files
 - app/src/main/kotlin/com/rosenlabs/shelf/ShelfApplication.kt
 - app/src/main/kotlin/com/rosenlabs/shelf/core/dispatchers/DefaultDispatcher.kt
-- app/src/main/kotlin/com/rosenlabs/shelf/feature/catalog/presentation/CatalogPagingSource.kt
+- app/src/main/kotlin/com/rosenlabs/shelf/feature/catalog/presentation/list/CatalogPagingSource.kt

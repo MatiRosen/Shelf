@@ -26,7 +26,7 @@ The first version filtered about 20 products in memory with no debounce. The use
 The user, on 2026-12-13, approving the plan for the catalog search at scale. The rules are the ones the user accepted earlier that day.
 
 ### Files
-- app/src/main/kotlin/com/rosenlabs/shelf/feature/catalog/domain/SearchKey.kt
-- app/src/main/kotlin/com/rosenlabs/shelf/feature/catalog/data/ProductSearchDao.kt
+- app/src/main/kotlin/com/rosenlabs/shelf/feature/catalog/domain/model/SearchKey.kt
+- app/src/main/kotlin/com/rosenlabs/shelf/feature/catalog/data/local/ProductSearchDao.kt
 - app/src/main/kotlin/com/rosenlabs/shelf/feature/catalog/data/OfflineFirstProductRepository.kt
-- app/src/test/kotlin/com/rosenlabs/shelf/feature/catalog/domain/ProductRepositoryContract.kt
+- app/src/test/kotlin/com/rosenlabs/shelf/feature/catalog/domain/repository/ProductRepositoryContract.kt

@@ -14,4 +14,4 @@ Fix: override it in the database class, `override val invalidationTracker: Inval
 
 ### Files
 - app/src/main/kotlin/com/rosenlabs/shelf/ShelfDatabase.kt
-- app/src/main/kotlin/com/rosenlabs/shelf/feature/catalog/data/CatalogDatabase.kt
+- app/src/main/kotlin/com/rosenlabs/shelf/feature/catalog/data/local/CatalogDatabase.kt

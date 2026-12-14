@@ -23,7 +23,7 @@ The cart's design session put the card's button beside the price. The screenshot
 The user, on 2026-12-13, accepting Claude's recommendations. The button's move over the photo was Claude's fix after the screenshots, made while carrying out the approved plan.
 
 ### Files
-- app/src/main/kotlin/com/rosenlabs/shelf/feature/catalog/presentation/CatalogGrid.kt
-- app/src/main/kotlin/com/rosenlabs/shelf/feature/catalog/presentation/ProductDetailScreen.kt
+- app/src/main/kotlin/com/rosenlabs/shelf/feature/catalog/presentation/list/CatalogGrid.kt
+- app/src/main/kotlin/com/rosenlabs/shelf/feature/catalog/presentation/detail/ProductDetailScreen.kt
 - app/src/main/kotlin/com/rosenlabs/shelf/feature/catalog/presentation/CatalogCartSlots.kt
-- app/src/main/kotlin/com/rosenlabs/shelf/feature/cart/presentation/CartControls.kt
+- app/src/main/kotlin/com/rosenlabs/shelf/feature/cart/presentation/controls/CartControls.kt

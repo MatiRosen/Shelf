@@ -15,5 +15,5 @@ A test that checks whether text fits (a price on one line, a badge inside the sc
 With Robolectric's default (legacy) graphics, text measures narrower than on a phone. On 2026-12-13 the cart's button beside the card's price broke "ARS 1,140,495.00" over two lines in the native screenshots, while the same check in a plain UI test passed. Under `NATIVE` the test failed (2 lines) until the fix.
 
 ### Files
-- app/src/test/kotlin/com/rosenlabs/shelf/feature/catalog/presentation/CatalogScreenTest.kt
-- app/src/test/kotlin/com/rosenlabs/shelf/feature/cart/presentation/CartControlsTest.kt
+- app/src/test/kotlin/com/rosenlabs/shelf/feature/catalog/presentation/list/CatalogScreenTest.kt
+- app/src/test/kotlin/com/rosenlabs/shelf/feature/cart/presentation/controls/CartControlsTest.kt

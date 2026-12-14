@@ -13,4 +13,4 @@ Room's `MigrationTestHelper` (room-testing 2.8.5) reads `schemas/<database class
 So `ProductMigrationsTest` builds the version 1 database itself from the committed `1.json` (each entity's `createSql`), inserts rows, and opens it with `Room.databaseBuilder(...).addMigrations(MIGRATION_1_2)`. Room runs the migration, then validates the result against version 2 and fails with "Migration didn't properly handle" if a column or an index differs. Checked on 2026-12-13: removing the migration's `CREATE INDEX` makes both tests fail.
 
 ### Files
-- app/src/test/kotlin/com/rosenlabs/shelf/feature/catalog/data/ProductMigrationsTest.kt
+- app/src/test/kotlin/com/rosenlabs/shelf/feature/catalog/data/local/ProductMigrationsTest.kt
