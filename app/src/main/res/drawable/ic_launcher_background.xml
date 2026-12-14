@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The launcher icon's background: the brand blue, the theme's light primary color. -->
+<!--
+    The launcher icon's background: the brand blue, the theme's light primary color.
+    After changing it, run `python tools/launcher_icon.py`: API 24 and 25 show WebP icons drawn from it.
+-->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"

@@ -3,6 +3,7 @@
     Shelf's launcher icon: a shelf holding a box, a bottle and a shopping bag. White on the brand's blue
     (ic_launcher_background). Everything stays inside the 66 dp circle that every launcher's mask keeps. The same
     drawable is the themed icon on Android 13 and later, which tints it.
+    After changing it, run `python tools/launcher_icon.py`: API 24 and 25 show WebP icons drawn from it.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
