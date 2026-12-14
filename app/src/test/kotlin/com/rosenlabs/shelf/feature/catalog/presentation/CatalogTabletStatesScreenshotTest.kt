@@ -1,4 +1,4 @@
-package com.rosenlabs.shelf.feature.catalog.presentation.list
+package com.rosenlabs.shelf.feature.catalog.presentation
 
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -7,10 +7,8 @@ import com.rosenlabs.shelf.core.designsystem.theme.ShelfTheme
 import com.rosenlabs.shelf.core.testing.FakeImagesRule
 import com.rosenlabs.shelf.core.testing.ScreenshotTheme
 import com.rosenlabs.shelf.core.testing.captureScreen
-import com.rosenlabs.shelf.feature.catalog.presentation.CatalogListDetail
-import com.rosenlabs.shelf.feature.catalog.presentation.cartSlotsSample
 import com.rosenlabs.shelf.feature.catalog.presentation.detail.ProductDetailUiState
-import com.rosenlabs.shelf.feature.catalog.presentation.staticPages
+import com.rosenlabs.shelf.feature.catalog.presentation.list.CatalogStateSample
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
