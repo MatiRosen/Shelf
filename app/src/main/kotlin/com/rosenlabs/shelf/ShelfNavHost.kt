@@ -26,11 +26,14 @@ fun ShelfNavHost(modifier: Modifier = Modifier, navController: NavHostController
         navController = navController,
         startDestination = Catalog,
         modifier = modifier,
-        // Screens switch at once: the default 700 ms cross-fade showed the cart and the catalog over each other.
+        // Screens switch at once: the default 700 ms cross-fade showed the cart and the catalog over each other, and
+        // during a back gesture the default shrank the cart to 70%.
         enterTransition = { EnterTransition.None },
         exitTransition = { ExitTransition.None },
         popEnterTransition = { EnterTransition.None },
         popExitTransition = { ExitTransition.None },
+        predictivePopEnterTransition = { EnterTransition.None },
+        predictivePopExitTransition = { ExitTransition.None },
     ) {
         catalogDestination(
             cartSlots = CatalogCartSlots(

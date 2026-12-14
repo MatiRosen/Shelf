@@ -1,9 +1,11 @@
 package com.rosenlabs.shelf
 
+import androidx.activity.BackEventCompat
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -19,6 +21,7 @@ import com.rosenlabs.shelf.feature.catalog.presentation.ProductDetailTestTags
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -151,8 +154,35 @@ class ShelfAppTest {
         compose.mainClock.autoAdvance = true
     }
 
+    @Test
+    fun `a back gesture leaves the cart at its full size, with no animation`() {
+        awaitTag(CartControlsTestTags.CART_BUTTON)
+        compose.onNodeWithTag(CartControlsTestTags.CART_BUTTON).performClick()
+        awaitTag(CartTestTags.BACK_BUTTON)
+        compose.waitForIdle()
+        val fullSize = compose.onNodeWithTag(CartTestTags.SCREEN).getUnclippedBoundsInRoot()
+
+        // A predictive back gesture from the left edge, held halfway, as Android 14 and newer send it.
+        val dispatcher = compose.activity.onBackPressedDispatcher
+        compose.runOnUiThread {
+            dispatcher.dispatchOnBackStarted(BackEventCompat(0f, GESTURE_Y, 0f, BackEventCompat.EDGE_LEFT))
+            dispatcher.dispatchOnBackProgressed(BackEventCompat(GESTURE_X, GESTURE_Y, 0.5f, BackEventCompat.EDGE_LEFT))
+        }
+        compose.waitForIdle()
+
+        assertEquals(fullSize, compose.onNodeWithTag(CartTestTags.SCREEN).getUnclippedBoundsInRoot())
+
+        compose.runOnUiThread { dispatcher.onBackPressed() }
+        awaitTag(CatalogTestTags.SCREEN)
+        compose.onNodeWithTag(CatalogTestTags.SCREEN).assertIsDisplayed()
+    }
+
     private companion object {
         const val TIMEOUT_MILLIS = 5_000L
+
+        /** Where the finger is halfway through the back gesture, in pixels. */
+        const val GESTURE_X = 160f
+        const val GESTURE_Y = 400f
 
         /**
          * 160 ms: without a transition the catalog shows by the 2nd frame and the cart is gone by the 4th; the default
