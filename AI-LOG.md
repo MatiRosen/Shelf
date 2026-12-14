@@ -51,6 +51,14 @@ Como el repo todavía no tenía protección de ramas, el hook era la única barr
 
 **El arreglo de los errores de Room quedó a medias.** El primer review encontró que una escritura de Room que fallaba durante el refresh cerraba la app. Claude lo arregló para los productos y el PR decía que ya no pasaba, pero guardar la cotización del dólar seguía sin atrapar el error: con el disco lleno cancelaba el refresh y cerraba la app. Lo encontró un segundo `/review-pr` en otra sesión, y se arregló con un test que fallaba antes. Aprendí que un arreglo se busca en todos los lugares que hacen lo mismo, no solo donde apareció.
 
+**El plan ponía el botón del carrito al lado del precio.** En la tarjeta del catálogo, el botón de 48 dp dejaba tan poco lugar que un precio largo se cortaba en el medio del número ("ARS 180,427.9" / "5"). Además, el aviso de productos no disponibles compartía el badge con la cantidad y se salía de la pantalla. Lo vio Claude en las capturas. El primer test que escribió para el precio pasaba igual, porque Robolectric mide el texto más angosto que un celular. Con la fuente real falló, y recién ahí lo arreglamos: el botón va sobre la foto y el aviso tiene su propio badge. Aprendí que un test que mide texto tiene que usar la fuente real.
+
+**El carrito pasó 359 tests, las capturas y la prueba en dos emuladores, y tenía dos bugs.** Los encontró `/review-pr`, corrido con dos subagentes que leyeron el código sin ver las conclusiones de Claude:
+- entre 600 y 687 dp de ancho (un celular chico en horizontal, una tablet con pantalla dividida), el botón `+` de cada línea quedaba con ancho cero, porque el panel del resumen medía siempre 360 dp;
+- dos toques rápidos en "atrás" sacaban también el catálogo y dejaban la pantalla vacía.
+
+Los tests probaban los tamaños que se nos ocurrieron (un celular, el horizontal de 915 dp, la tablet de 1280 dp), no el borde del breakpoint. Cada arreglo empezó con un test que fallaba con el código viejo. El mismo review encontró tests que seguían en verde si se borraba el código que probaban, como la transacción del DAO; ahora fallan. Aprendí a probar cada layout adaptable justo en el borde de su breakpoint.
+
 ## Decisiones mías
 
 - **Tests antes de cada PR, no después de cada tarea.** Compilar tarda, así que el chequeo completo corre antes de abrir cada PR.
