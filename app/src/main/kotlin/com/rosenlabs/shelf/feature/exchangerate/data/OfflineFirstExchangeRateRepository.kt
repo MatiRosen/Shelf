@@ -1,6 +1,8 @@
 package com.rosenlabs.shelf.feature.exchangerate.data
 
+import android.database.sqlite.SQLiteException
 import com.rosenlabs.shelf.core.dispatchers.IoDispatcher
+import com.rosenlabs.shelf.core.domain.DataError
 import com.rosenlabs.shelf.core.domain.DataResult
 import com.rosenlabs.shelf.core.network.networkResult
 import com.rosenlabs.shelf.feature.exchangerate.domain.DollarQuote
@@ -27,5 +29,12 @@ class OfflineFirstExchangeRateRepository @Inject constructor(
     override suspend fun fetchQuotes(): DataResult<List<DollarQuote>> =
         networkResult(ioDispatcher) { api.usdQuotes().map { it.toDomain() } }
 
-    override suspend fun save(rate: ExchangeRate.Live) = dao.upsert(rate.toEntity())
+    /** A write Room refuses (a full disk) is an unexpected error, like a failed product refresh. */
+    override suspend fun save(rate: ExchangeRate.Live): DataResult<Unit> =
+        try {
+            dao.upsert(rate.toEntity())
+            DataResult.Success(Unit)
+        } catch (expected: SQLiteException) {
+            DataResult.Failure(DataError.UNEXPECTED)
+        }
 }

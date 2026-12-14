@@ -1,5 +1,6 @@
 package com.rosenlabs.shelf.feature.exchangerate.data
 
+import android.database.sqlite.SQLiteFullException
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -66,8 +67,16 @@ class OfflineFirstExchangeRateRepositoryTest {
     fun `a saved rate is observed`() = runTest {
         val rate = ExchangeRate.Live(BigDecimal("1641"), "Balanz", Instant.parse("2026-12-13T06:00:00Z"))
 
-        repository.save(rate)
+        assertEquals(DataResult.Success(Unit), repository.save(rate))
 
         repository.observeLatest().test { assertEquals(rate, awaitItem()) }
+    }
+
+    @Test
+    fun `a rate Room cannot save is an unexpected error, not an exception`() = runTest {
+        val rate = ExchangeRate.Live(BigDecimal("1641"), "Balanz", Instant.parse("2026-12-13T06:00:00Z"))
+        val full = OfflineFirstExchangeRateRepository(api, FailingExchangeRateDao(SQLiteFullException("disk full")), io)
+
+        assertEquals(DataResult.Failure(DataError.UNEXPECTED), full.save(rate))
     }
 }

@@ -1,5 +1,6 @@
 package com.rosenlabs.shelf.feature.exchangerate.domain
 
+import com.rosenlabs.shelf.core.domain.DataError
 import com.rosenlabs.shelf.core.domain.DataResult
 import kotlinx.coroutines.flow.Flow
 
@@ -17,5 +18,6 @@ interface ExchangeRateRepository {
     /** Every provider's quote, from the network. */
     suspend fun fetchQuotes(): DataResult<List<DollarQuote>>
 
-    suspend fun save(rate: ExchangeRate.Live)
+    /** Keeps [rate] as the latest. A rate that cannot be stored is [DataError.UNEXPECTED]. */
+    suspend fun save(rate: ExchangeRate.Live): DataResult<Unit>
 }

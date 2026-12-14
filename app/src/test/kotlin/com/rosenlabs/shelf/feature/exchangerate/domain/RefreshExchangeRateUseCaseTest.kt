@@ -40,4 +40,12 @@ class RefreshExchangeRateUseCaseTest {
         assertEquals(DataResult.Failure(DataError.UNEXPECTED), refresh())
         assertNull(repository.latest.value)
     }
+
+    @Test
+    fun `reports a rate that could not be saved`() = runTest {
+        repository.quotesResult = DataResult.Success(listOf(dollarQuote("balanz", "1641")))
+        repository.saveResult = DataResult.Failure(DataError.UNEXPECTED)
+
+        assertEquals(DataResult.Failure(DataError.UNEXPECTED), refresh())
+    }
 }

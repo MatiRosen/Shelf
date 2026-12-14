@@ -16,12 +16,7 @@ class RefreshExchangeRateUseCase @Inject constructor(
             is DataResult.Failure -> quotes
             is DataResult.Success -> {
                 val rate = policy.bestRate(quotes.value, clock.now())
-                if (rate == null) {
-                    DataResult.Failure(DataError.UNEXPECTED)
-                } else {
-                    repository.save(rate)
-                    DataResult.Success(Unit)
-                }
+                if (rate == null) DataResult.Failure(DataError.UNEXPECTED) else repository.save(rate)
             }
         }
 }

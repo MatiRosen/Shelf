@@ -8,6 +8,9 @@ class FakeExchangeRateRepository : ExchangeRateRepository {
 
     val latest = MutableStateFlow<ExchangeRate.Live?>(null)
     var quotesResult: DataResult<List<DollarQuote>> = DataResult.Success(emptyList())
+
+    /** What [save] answers. A failure saves nothing. */
+    var saveResult: DataResult<Unit> = DataResult.Success(Unit)
     var fetchCount = 0
         private set
 
@@ -18,7 +21,8 @@ class FakeExchangeRateRepository : ExchangeRateRepository {
         return quotesResult
     }
 
-    override suspend fun save(rate: ExchangeRate.Live) {
-        latest.value = rate
+    override suspend fun save(rate: ExchangeRate.Live): DataResult<Unit> {
+        if (saveResult is DataResult.Success) latest.value = rate
+        return saveResult
     }
 }
