@@ -26,12 +26,14 @@ fun CartButtonRoute(
 @Composable
 fun CardCartControlRoute(
     productId: Int,
+    title: String,
     modifier: Modifier = Modifier,
     viewModel: CartControlsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     CardCartControl(
         productId = productId,
+        title = title,
         inCart = state.productInCart(productId),
         onAdd = { viewModel.addOne(productId) },
         onRemoveOne = { viewModel.removeOne(productId) },

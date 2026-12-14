@@ -10,8 +10,8 @@ import androidx.compose.runtime.Composable
 data class CatalogCartSlots(
     /** After the sort button in the top bar, in every state of the catalog. */
     val topBarAction: @Composable () -> Unit = {},
-    /** Under each card's price, as wide as the card, for the product with that id. */
-    val cardControl: @Composable (productId: Int) -> Unit = {},
+    /** Under each card's price, as wide as the card, for the product with that id and title: TalkBack names it. */
+    val cardControl: @Composable (productId: Int, title: String) -> Unit = { _, _ -> },
     /** Under the price in the product detail, for the product with that id. */
     val detailControl: @Composable (productId: Int) -> Unit = {},
 )

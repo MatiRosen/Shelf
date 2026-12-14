@@ -56,7 +56,7 @@ internal fun CatalogGrid(
     onProductClick: (Int) -> Unit,
     modifier: Modifier = Modifier,
     selectedProductId: Int? = null,
-    cardCartControl: @Composable (productId: Int) -> Unit = {},
+    cardCartControl: @Composable (productId: Int, title: String) -> Unit = { _, _ -> },
 ) {
     // Cards widen as the text grows, so with large text a price gets a whole row instead of breaking in its digits.
     val minCardWidth = MIN_CARD_WIDTH * LocalDensity.current.fontScale.coerceAtLeast(1f)
@@ -94,7 +94,7 @@ internal fun CatalogGrid(
                         item = item,
                         isSelected = item.id == selectedProductId,
                         onClick = { onProductClick(item.id) },
-                        cartControl = { cardCartControl(item.id) },
+                        cartControl = { cardCartControl(item.id, item.title) },
                     )
                 }
             }

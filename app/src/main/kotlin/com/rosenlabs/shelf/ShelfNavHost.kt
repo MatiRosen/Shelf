@@ -40,7 +40,7 @@ fun ShelfNavHost(modifier: Modifier = Modifier, navController: NavHostController
                 topBarAction = {
                     CartButtonRoute(onClick = { navController.navigate(Cart) { launchSingleTop = true } })
                 },
-                cardControl = { productId -> CardCartControlRoute(productId) },
+                cardControl = { productId, title -> CardCartControlRoute(productId, title) },
                 detailControl = { productId -> ProductCartControlRoute(productId) },
             ),
         )

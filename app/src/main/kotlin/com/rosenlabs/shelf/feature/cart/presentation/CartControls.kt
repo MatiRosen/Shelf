@@ -38,18 +38,20 @@ import com.rosenlabs.shelf.core.designsystem.theme.ShelfTheme
 /**
  * The product card's control, as wide as the card under its price: "Add" while the product is not in the cart, then a
  * `− 2 +` stepper of the same height, so the card keeps its size. The short label fits the narrowest card; TalkBack
- * hears "Add to cart". Its buttons take the surface's color, like [stepperOnCardColors].
+ * hears "Add [title] to cart", so a list of cards' buttons tells them apart. Its buttons take the surface's color, like
+ * [stepperOnCardColors].
  */
 @Composable
 fun CardCartControl(
     productId: Int,
+    title: String,
     inCart: ProductInCart,
     onAdd: () -> Unit,
     onRemoveOne: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (inCart.quantity == 0) {
-        val label = stringResource(R.string.cart_add)
+        val label = stringResource(R.string.cart_add_named, title)
         FilledTonalButton(
             onClick = onAdd,
             modifier = modifier
@@ -176,8 +178,14 @@ fun QuantityStepper(
 private fun CardCartControlPreview() {
     ShelfTheme {
         Column(Modifier.width(136.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            CardCartControl(1, ProductInCart.NONE, onAdd = {}, onRemoveOne = {})
-            CardCartControl(1, ProductInCart(2, canAddOne = true, title = "Backpack"), onAdd = {}, onRemoveOne = {})
+            CardCartControl(1, "Backpack", ProductInCart.NONE, onAdd = {}, onRemoveOne = {})
+            CardCartControl(
+                productId = 1,
+                title = "Backpack",
+                inCart = ProductInCart(2, canAddOne = true, title = "Backpack"),
+                onAdd = {},
+                onRemoveOne = {},
+            )
         }
     }
 }

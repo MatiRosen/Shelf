@@ -139,6 +139,7 @@ class CartControlsTest {
                 Box(Modifier.width(CARD_CONTENT_WIDTH).testTag(HOST)) {
                     CardCartControl(
                         productId = 7,
+                        title = "Bag",
                         inCart = inCart,
                         onAdd = { inCart = ProductInCart(inCart.quantity + 1, canAddOne = true, title = "Bag") },
                         onRemoveOne = { inCart = ProductInCart.NONE },
@@ -148,8 +149,9 @@ class CartControlsTest {
         }
         val addHeight = compose.onNodeWithTag(HOST).getUnclippedBoundsInRoot().height
 
+        // Each card's button names its product, so TalkBack's list of buttons tells them apart.
         compose.onNodeWithTag(CartControlsTestTags.addButton(7))
-            .assertContentDescriptionEquals("Add to cart")
+            .assertContentDescriptionEquals("Add Bag to cart")
             .performClick()
 
         compose.onNodeWithTag(CartControlsTestTags.cardQuantity(7))
@@ -168,6 +170,7 @@ class CartControlsTest {
                 Box(Modifier.width(CARD_CONTENT_WIDTH).testTag(HOST)) {
                     CardCartControl(
                         productId = 7,
+                        title = "Bag",
                         inCart = ProductInCart(99, canAddOne = false, title = "Bag"),
                         onAdd = {},
                         onRemoveOne = {},
@@ -192,7 +195,7 @@ class CartControlsTest {
         compose.setContent {
             ShelfTheme {
                 Box(Modifier.width(CARD_CONTENT_WIDTH)) {
-                    CardCartControl(7, ProductInCart.NONE, onAdd = {}, onRemoveOne = {})
+                    CardCartControl(7, "Bag", ProductInCart.NONE, onAdd = {}, onRemoveOne = {})
                 }
             }
         }

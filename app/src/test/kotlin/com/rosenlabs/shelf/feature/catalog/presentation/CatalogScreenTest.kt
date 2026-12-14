@@ -74,7 +74,7 @@ class CatalogScreenTest {
 
     private val testSlots = CatalogCartSlots(
         topBarAction = { Box(Modifier.size(48.dp).testTag(TEST_CART_ACTION)) },
-        cardControl = { id -> Box(Modifier.size(48.dp).testTag(testCardControl(id))) },
+        cardControl = { id, _ -> Box(Modifier.size(48.dp).testTag(testCardControl(id))) },
     )
 
     @Test
