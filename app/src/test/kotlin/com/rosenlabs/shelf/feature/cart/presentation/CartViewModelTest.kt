@@ -2,6 +2,7 @@ package com.rosenlabs.shelf.feature.cart.presentation
 
 import com.rosenlabs.shelf.core.domain.DataError
 import com.rosenlabs.shelf.core.format.PriceFormatter
+import com.rosenlabs.shelf.core.testing.CountingDispatcher
 import com.rosenlabs.shelf.core.testing.FakeClock
 import com.rosenlabs.shelf.core.testing.MainDispatcherRule
 import com.rosenlabs.shelf.feature.cart.domain.AddToCartUseCase
@@ -17,6 +18,7 @@ import com.rosenlabs.shelf.feature.catalog.domain.product
 import com.rosenlabs.shelf.feature.exchangerate.domain.ExchangeRate
 import com.rosenlabs.shelf.feature.exchangerate.domain.FakeExchangeRateRepository
 import com.rosenlabs.shelf.feature.exchangerate.domain.ObserveExchangeRateUseCase
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -44,7 +46,7 @@ class CartViewModelTest {
     private val clock = FakeClock(Instant.parse("2026-12-13T12:00:00Z"))
     private val live = ExchangeRate.Live(BigDecimal("1641"), "Balanz", Instant.parse("2026-12-13T06:00:00Z"))
 
-    private fun viewModel() = CartViewModel(
+    private fun viewModel(defaultDispatcher: CoroutineDispatcher = main.dispatcher) = CartViewModel(
         observeCart = ObserveCartUseCase(
             cart,
             products,
@@ -56,7 +58,7 @@ class CartViewModelTest {
         restoreCartItem = RestoreCartItemUseCase(cart),
         clearCart = ClearCartUseCase(cart),
         priceFormatter = PriceFormatter(),
-        defaultDispatcher = main.dispatcher,
+        defaultDispatcher = defaultDispatcher,
     ).also { it.onLocaleChanged(Locale.US) }
 
     /** A ViewModel whose state is collected, as the screen does. */
@@ -150,6 +152,21 @@ class CartViewModelTest {
     }
 
     @Test
+    fun `a deleted line can be put back with its units, where it was`() = runTest {
+        products.products.value = listOf(product(1, "Backpack"), product(2))
+        cart.items.value = listOf(CartItem(1, 5, Instant.parse("2026-12-13T10:00:00Z")), CartItem(2, 1, clock.now))
+        val viewModel = collected()
+
+        viewModel.onAction(CartAction.Delete(1))
+        assertEquals(CartMessage.Deleted("Backpack"), viewModel.uiState.value.message)
+        assertEquals(listOf(2), viewModel.content.lines.map { it.productId })
+
+        viewModel.onAction(CartAction.Undo)
+        assertEquals(listOf(1, 2), viewModel.content.lines.map { it.productId })
+        assertEquals(5, (viewModel.content.lines.first() as CartLineItem.Available).quantity)
+    }
+
+    @Test
     fun `a delete can no longer be undone once its message is gone`() = runTest {
         products.products.value = listOf(product(1, "Backpack"))
         cart.items.value = listOf(CartItem(1, 5, clock.now))
@@ -199,6 +216,31 @@ class CartViewModelTest {
         viewModel.onAction(CartAction.AddOne(1))
 
         assertEquals(CartMessage.WriteFailed, viewModel.uiState.value.message)
+    }
+
+    @Test
+    fun `a removal that fails says the cart could not be updated, and keeps the line`() = runTest {
+        products.products.value = listOf(product(1))
+        cart.items.value = listOf(CartItem(1, 1, clock.now))
+        val viewModel = collected()
+        cart.failure = DataError.UNEXPECTED
+
+        viewModel.onAction(CartAction.RemoveOne(1))
+
+        assertEquals(CartMessage.WriteFailed, viewModel.uiState.value.message)
+        assertEquals(listOf(1), viewModel.content.lines.map { it.productId })
+    }
+
+    @Test
+    fun `maps the cart on the default dispatcher, off the main thread`() = runTest {
+        val cpu = CountingDispatcher()
+        products.products.value = listOf(product(1))
+        cart.items.value = listOf(CartItem(1, 1, clock.now))
+        val viewModel = viewModel(defaultDispatcher = cpu)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
+
+        assertEquals(1, viewModel.content.lines.size)
+        assertTrue(cpu.dispatches > 0)
     }
 
     @Test

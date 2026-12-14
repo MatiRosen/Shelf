@@ -85,6 +85,11 @@ class CartUseCasesTest {
 
         assertEquals(DataResult.Failure(DataError.UNEXPECTED), AddToCartUseCase(repository, clock)(7))
         assertEquals(DataResult.Failure(DataError.UNEXPECTED), RemoveOneFromCartUseCase(repository)(7))
+        assertEquals(DataResult.Failure(DataError.UNEXPECTED), DeleteFromCartUseCase(repository)(7))
+        assertEquals(
+            DataResult.Failure(DataError.UNEXPECTED),
+            RestoreCartItemUseCase(repository)(CartItem(7, 1, clock.now)),
+        )
         assertEquals(DataResult.Failure(DataError.UNEXPECTED), ClearCartUseCase(repository)())
     }
 }

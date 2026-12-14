@@ -72,15 +72,15 @@ class CatalogScreenTest {
     }
 
     private val testSlots = CatalogCartSlots(
-        topBarAction = { Box(Modifier.size(48.dp).testTag("test_cart_action")) },
-        cardControl = { id -> Box(Modifier.size(48.dp).testTag("test_card_control_$id")) },
+        topBarAction = { Box(Modifier.size(48.dp).testTag(TEST_CART_ACTION)) },
+        cardControl = { id -> Box(Modifier.size(48.dp).testTag(testCardControl(id))) },
     )
 
     @Test
-    fun `the top bar shows the cart's action, in every state`() {
+    fun `the top bar shows the cart's action, even while the catalog loads`() {
         show(CatalogPreviewData.loading, cartSlots = testSlots)
 
-        compose.onNodeWithTag("test_cart_action").assertIsDisplayed()
+        compose.onNodeWithTag(TEST_CART_ACTION).assertIsDisplayed()
     }
 
     @Test
@@ -105,7 +105,7 @@ class CatalogScreenTest {
         show(CatalogPreviewData.products(Locale.US), cartSlots = testSlots)
 
         compose.onNode(
-            hasTestTag("test_card_control_1") and hasAnyAncestor(hasTestTag(CatalogTestTags.productItem(1))),
+            hasTestTag(testCardControl(1)) and hasAnyAncestor(hasTestTag(CatalogTestTags.productItem(1))),
             useUnmergedTree = true,
         ).assertExists()
     }
@@ -263,5 +263,12 @@ class CatalogScreenTest {
         compose.onNodeWithTag(CatalogTestTags.RATE_LINE).assertIsDisplayed()
         compose.onNodeWithTag(CatalogTestTags.RATE_RETRY_BUTTON).assertDoesNotExist()
         compose.onNodeWithTag(CatalogTestTags.RATE_OFFLINE_ICON).assertDoesNotExist()
+    }
+
+    private companion object {
+        /** Tags of the stand-ins this test puts in the cart's slots. */
+        const val TEST_CART_ACTION = "test_cart_action"
+
+        fun testCardControl(productId: Int) = "test_card_control_$productId"
     }
 }

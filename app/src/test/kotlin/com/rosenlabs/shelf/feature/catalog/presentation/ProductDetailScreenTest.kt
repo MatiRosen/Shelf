@@ -123,11 +123,16 @@ class ProductDetailScreenTest {
                     state = CatalogPreviewData.detail(Locale.US),
                     showBack = true,
                     onBack = {},
-                    cartControl = { id -> Box(Modifier.size(48.dp).testTag("test_detail_control_$id")) },
+                    cartControl = { id -> Box(Modifier.size(48.dp).testTag(testDetailControl(id))) },
                 )
             }
         }
 
-        compose.onNodeWithTag("test_detail_control_1").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag(testDetailControl(1)).performScrollTo().assertIsDisplayed()
+    }
+
+    private companion object {
+        /** The tag of the stand-in this test puts in the detail's cart slot. */
+        fun testDetailControl(productId: Int) = "test_detail_control_$productId"
     }
 }

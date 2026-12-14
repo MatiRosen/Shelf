@@ -9,6 +9,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -49,6 +50,18 @@ class CartDaoTest {
         assertEquals(CartItemEntity(1, 1, first), dao.update(1) { it?.copy(quantity = 2) })
 
         assertEquals(CartItemEntity(1, 2, first), dao.find(1))
+    }
+
+    @Test
+    fun `an update reads and writes in one transaction, so two quick taps never lose a unit`() = runTest {
+        var changedInTransaction = false
+
+        dao.update(1) { item ->
+            changedInTransaction = database.inTransaction()
+            item ?: CartItemEntity(1, 1, first)
+        }
+
+        assertTrue(changedInTransaction)
     }
 
     @Test

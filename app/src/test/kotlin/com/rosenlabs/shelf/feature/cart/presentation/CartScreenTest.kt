@@ -2,15 +2,20 @@ package com.rosenlabs.shelf.feature.cart.presentation
 
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.text.TextLayoutResult
@@ -137,11 +142,22 @@ class CartScreenTest {
     fun `a removed product can be put back from the snackbar`() {
         show(CartPreviewData.content(Locale.US).copy(message = CartMessage.Deleted("Backpack")))
 
-        compose.onNodeWithText("Backpack left the cart").assertIsDisplayed()
-        compose.onNodeWithText("Undo").performClick()
+        compose.onNodeWithTag(CartTestTags.SNACKBAR).assert(hasAnyDescendant(hasText("Backpack left the cart")))
+        compose.onNode(hasAnyAncestor(hasTestTag(CartTestTags.SNACKBAR)) and hasClickAction()).performClick()
         compose.waitForIdle()
 
         assertEquals(listOf(CartAction.Undo), actions)
+    }
+
+    @Test
+    fun `a message is marked as shown when its snackbar goes away`() {
+        show(CartPreviewData.content(Locale.US).copy(message = CartMessage.WriteFailed))
+        compose.onNodeWithTag(CartTestTags.SNACKBAR).assert(hasAnyDescendant(hasText("Couldn't update the cart")))
+
+        compose.mainClock.advanceTimeBy(SNACKBAR_GONE_MILLIS)
+        compose.waitForIdle()
+
+        assertEquals(listOf(CartAction.MessageShown), actions)
     }
 
     @Test
@@ -195,6 +211,9 @@ class CartScreenTest {
     private companion object {
         /** The stepper's buttons on a phone, where they have room: Material's 40 dp, in a 48 dp touch target. */
         val STEPPER_BUTTON_SIZE = 40.dp
+
+        /** Longer than a short snackbar stays (4 s). */
+        const val SNACKBAR_GONE_MILLIS = 5_000L
     }
 
     private fun SemanticsNodeInteraction.lineCount(): Int {
