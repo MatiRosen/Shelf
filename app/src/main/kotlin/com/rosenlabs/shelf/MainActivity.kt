@@ -8,15 +8,25 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
-import com.rosenlabs.shelf.ui.theme.ShelfTheme
+import androidx.compose.ui.platform.testTag
+import com.rosenlabs.shelf.core.designsystem.theme.ShelfTheme
+import dagger.hilt.android.AndroidEntryPoint
 
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
-  override fun onCreate(savedInstanceState: Bundle?) {
-    super.onCreate(savedInstanceState)
 
-    enableEdgeToEdge()
-    setContent {
-      ShelfTheme { Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { MainNavigation() } }
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            ShelfTheme {
+                Surface(
+                    modifier = Modifier.fillMaxSize().testTag(ShelfAppTestTags.ROOT),
+                    color = MaterialTheme.colorScheme.background,
+                ) {
+                    ShelfNavHost()
+                }
+            }
+        }
     }
-  }
 }

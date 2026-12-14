@@ -27,10 +27,13 @@ Read every changed file in full, not only the diff hunks. A rule can break outsi
 **Run the build and tests:**
 
 ```bash
-./gradlew assembleDebug testDebugUnitTest lint
+./gradlew assembleDebug testDebugUnitTest lint detekt koverVerifyDebug
 ```
 
 Report the real result. Never claim tests pass without running them in this session.
+
+**Check the PR's CI run** with `gh pr checks <n>`. A red run is a finding even when the local build passes: read it
+with `gh run view <id> --log-failed`. With no PR yet, say that CI has not run.
 
 ## 3. The checklist
 
@@ -52,9 +55,11 @@ For each item, answer pass, fail (with file:line) or not applicable.
 - A bug fix includes a test that fails without the fix.
 
 **2-3. Architecture and packages**
-- Every file is in `feature/<feature>/{data,domain,presentation,di}` or in `core/`.
+- Every file is in `feature/<feature>/{data,domain,presentation,di}`, in `core/`, or in the root package if it is
+  part of the app shell (Application, MainActivity, the navigation graph).
 - `domain` has no Android, Room, Retrofit, Hilt or OkHttp imports.
-- DTOs and entities do not leak out of `data`, and `presentation` does not import `data`.
+- DTOs and entities do not leak out of `data`, and `presentation` does not import `data`, `core.database` or
+  `core.network`.
 - No feature imports another feature's `data` or `presentation`.
 - The architecture tests cover any new rule.
 
@@ -105,6 +110,9 @@ For each item, answer pass, fail (with file:line) or not applicable.
 - No secrets, keys or personal data are committed.
 
 ## 4. Report
+
+Write the report in Spanish, the language the project is discussed in. A review posted to GitHub is in
+English, like the rest of the PR.
 
 Write the report in this order:
 

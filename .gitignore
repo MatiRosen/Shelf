@@ -19,3 +19,12 @@ local.properties
 # Claude Code: personal settings and worktrees stay local
 .claude/settings.local.json
 .claude/worktrees/
+
+# Python bytecode from the Claude hooks
+__pycache__/
+
+# Release keystores never go in the repository: CI gets the keystore from a secret
+*.jks
+*.keystore
+*.p12
+*.pfx

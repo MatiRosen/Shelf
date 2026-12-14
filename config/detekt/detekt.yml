@@ -1,0 +1,25 @@
+# Builds on detekt's default config (buildUponDefaultConfig) and on the defaults of the Compose rules.
+# Only the differences are listed here, each with its reason.
+
+naming:
+  FunctionNaming:
+    # Composables are named like types: ProductCard, CatalogScreen.
+    ignoreAnnotated: ['Composable']
+
+complexity:
+  LongParameterList:
+    # A stateless screen takes its state plus one callback per user action.
+    ignoreAnnotated: ['Composable']
+
+style:
+  MagicNumber:
+    # Theme files are made of color and type values.
+    excludes: ['**/test/**', '**/androidTest/**', '**/core/designsystem/theme/**']
+  UnusedPrivateMember:
+    # Previews are private and only read by the IDE.
+    ignoreAnnotated: ['Preview', 'PreviewLightDark', 'PreviewScreenSizes']
+
+Compose:
+  Material2:
+    # The app uses Material 3 only (CLAUDE.md rule 5).
+    active: true
