@@ -12,7 +12,7 @@
 In Material 3 1.5.0, `IconButton` is a `Box` with `.size(40.dp).clip(shape)` (IconButton.kt, line 249), so anything in its content that reaches past the 40 dp circle is cut. A `BadgedBox` inside it loses the right side of a wide badge: "99+" showed as "99".
 
 ### What we do
-The cart button draws its badges over the button, outside it, on an empty box the icon's size (`CartBadges` in CartButton.kt). Badges have no pointer input, so taps reach the button under them.
+The cart button lays out the icon button and its badges itself (`CartButton` in CartButton.kt): the badges are siblings drawn over the button, within its 48 dp. Badges have no pointer input, so taps reach the button under them. Outside an icon button, `BadgedBox` keeps a badge in bounds only under `Modifier.badgeBounds()`, which is internal (navigation bar, rail, tabs): at the end of a top bar, "99+" went past the screen at 130% font.
 
 ### Testing it
 `getUnclippedBoundsInRoot()` ignores clipping, so a test of where a badge sits passes even when it is cut. Compare it with `getBoundsInRoot()`, which applies the clips of the layers above: they differ when the badge is cut (`CartControlsTest`).
