@@ -27,9 +27,11 @@ import com.rosenlabs.shelf.R
 @Composable
 internal fun RateBanner(rateLine: RateLine, onRetry: () -> Unit, modifier: Modifier = Modifier) {
     val text = rateLine.text()
-    val icon = when (rateLine) {
-        is RateLine.Reference -> R.drawable.ic_info
-        is RateLine.Live -> if (rateLine.isOffline) R.drawable.ic_cloud_off else null
+    val isOffline = rateLine is RateLine.Live && rateLine.isOffline
+    val icon = when {
+        rateLine is RateLine.Reference -> R.drawable.ic_info
+        isOffline -> R.drawable.ic_cloud_off
+        else -> null
     }
     if (icon == null) {
         Text(
@@ -45,7 +47,11 @@ internal fun RateBanner(rateLine: RateLine, onRetry: () -> Unit, modifier: Modif
             color = MaterialTheme.colorScheme.secondaryContainer,
         ) {
             Row(Modifier.padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(painterResource(icon), contentDescription = null)
+                Icon(
+                    painterResource(icon),
+                    contentDescription = null,
+                    modifier = if (isOffline) Modifier.testTag(CatalogTestTags.RATE_OFFLINE_ICON) else Modifier,
+                )
                 Spacer(Modifier.width(12.dp))
                 Text(text, Modifier.weight(1f).padding(vertical = 8.dp), style = MaterialTheme.typography.bodySmall)
                 TextButton(onClick = onRetry, Modifier.testTag(CatalogTestTags.RATE_RETRY_BUTTON)) {

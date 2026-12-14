@@ -8,7 +8,6 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
@@ -195,12 +194,10 @@ class CatalogScreenTest {
     }
 
     @Test
-    fun `a cached rate after a failed connection says offline and offers a retry`() {
+    fun `a cached rate after a failed connection shows it is offline and offers a retry`() {
         show(CatalogPreviewData.offline(Locale.US))
 
-        // The banner is a container: its text is a child of the tagged node.
-        compose.onNode(hasAnyAncestor(hasTestTag(CatalogTestTags.RATE_LINE)) and hasText("offline", substring = true))
-            .assertIsDisplayed()
+        compose.onNodeWithTag(CatalogTestTags.RATE_OFFLINE_ICON).assertIsDisplayed()
         compose.onNodeWithTag(CatalogTestTags.RATE_RETRY_BUTTON).performClick()
 
         assertEquals(listOf(CatalogAction.Refresh), actions)
@@ -212,5 +209,6 @@ class CatalogScreenTest {
 
         compose.onNodeWithTag(CatalogTestTags.RATE_LINE).assertIsDisplayed()
         compose.onNodeWithTag(CatalogTestTags.RATE_RETRY_BUTTON).assertDoesNotExist()
+        compose.onNodeWithTag(CatalogTestTags.RATE_OFFLINE_ICON).assertDoesNotExist()
     }
 }

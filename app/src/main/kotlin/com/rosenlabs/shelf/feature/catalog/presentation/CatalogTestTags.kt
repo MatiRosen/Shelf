@@ -13,6 +13,7 @@ object CatalogTestTags {
     const val CATEGORY_ALL = "catalog_category_all"
     const val RATE_LINE = "catalog_rate_line"
     const val RATE_RETRY_BUTTON = "catalog_rate_retry_button"
+    const val RATE_OFFLINE_ICON = "catalog_rate_offline_icon"
     const val PRODUCT_GRID = "catalog_product_grid"
     const val LOADING = "catalog_loading"
     const val ERROR = "catalog_error"
