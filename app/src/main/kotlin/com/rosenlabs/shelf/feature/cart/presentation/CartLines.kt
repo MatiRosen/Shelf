@@ -22,12 +22,18 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -36,14 +42,14 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.rosenlabs.shelf.R
 
-/** The cart's lines, with a notice on top while some product is no longer sold. */
 /**
  * The lines with the screen's snackbar at their bottom: "Undo" shows over the list, never over the total or the buy
- * button.
+ * button. While it shows, the list ends that much higher, so its last line can scroll out from under it.
  */
 @Composable
 internal fun CartLinesWithSnackbar(
@@ -52,17 +58,35 @@ internal fun CartLinesWithSnackbar(
     onAction: (CartAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var snackbarHeight by remember { mutableIntStateOf(0) }
     Box(modifier) {
-        CartLines(content, onAction, Modifier.fillMaxSize())
-        SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter).testTag(CartTestTags.SNACKBAR))
+        CartLines(
+            content = content,
+            onAction = onAction,
+            modifier = Modifier.fillMaxSize(),
+            bottomInset = with(LocalDensity.current) { snackbarHeight.toDp() },
+        )
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .onSizeChanged { snackbarHeight = it.height }
+                .testTag(CartTestTags.SNACKBAR),
+        )
     }
 }
 
+/** The cart's lines, with a notice on top while some product is no longer sold; [bottomInset] adds room at the end. */
 @Composable
-internal fun CartLines(content: CartBody.Content, onAction: (CartAction) -> Unit, modifier: Modifier = Modifier) {
+internal fun CartLines(
+    content: CartBody.Content,
+    onAction: (CartAction) -> Unit,
+    modifier: Modifier = Modifier,
+    bottomInset: Dp = 0.dp,
+) {
     LazyColumn(
         modifier = modifier.testTag(CartTestTags.LINES),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + bottomInset),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (content.unavailableCount > 0) {

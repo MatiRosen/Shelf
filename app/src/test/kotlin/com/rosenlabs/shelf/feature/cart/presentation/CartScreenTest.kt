@@ -1,5 +1,8 @@
 package com.rosenlabs.shelf.feature.cart.presentation
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
@@ -18,6 +21,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToKey
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -164,10 +169,38 @@ class CartScreenTest {
     }
 
     @Test
-    fun `removing the last product still offers undo`() {
-        show(CartPreviewData.empty.copy(message = CartMessage.Deleted("Backpack")))
+    fun `when the last line goes, its undo stays on the screen and still undoes`() {
+        val deleted = CartMessage.Deleted("Backpack")
+        var state by mutableStateOf(CartPreviewData.content(Locale.US).copy(message = deleted))
+        compose.setContent { ShelfTheme { CartScreen(state, onAction = { actions += it }, onBack = {}) } }
+        compose.onNodeWithTag(CartTestTags.SNACKBAR).assert(hasAnyDescendant(hasText("Backpack left the cart")))
+
+        // The lines and their snackbar host leave; the message the ViewModel still holds stays the same.
+        state = CartPreviewData.empty.copy(message = deleted)
+        compose.waitForIdle()
 
         compose.onNodeWithTag(CartTestTags.SNACKBAR).assert(hasAnyDescendant(hasText("Backpack left the cart")))
+        compose.onNode(hasAnyAncestor(hasTestTag(CartTestTags.SNACKBAR)) and hasClickAction()).performClick()
+        compose.waitForIdle()
+        assertEquals(listOf(CartAction.Undo), actions)
+    }
+
+    @Test
+    @Config(qualifiers = RobolectricDeviceQualifiers.Pixel7) // A line fits above the snackbar, as on a phone.
+    fun `in a long cart, the last line scrolls out from under the undo snackbar`() {
+        val content = CartPreviewData.content(Locale.US).body as CartBody.Content
+        val line = content.lines.first() as CartLineItem.Available
+        val lines = (1..LONG_CART).map { id -> line.copy(productId = id, title = "Product $id") }
+        show(CartUiState(body = content.copy(lines = lines), message = CartMessage.Deleted("Backpack")))
+
+        // To the end of the list, as far as it scrolls.
+        compose.onNodeWithTag(CartTestTags.LINES).performScrollToKey(LONG_CART).performTouchInput { swipeUp() }
+
+        val snackbar = compose.onNodeWithTag(CartTestTags.SNACKBAR)
+            .assert(hasAnyDescendant(hasText("Backpack left the cart")))
+            .getUnclippedBoundsInRoot()
+        val last = compose.onNodeWithTag(CartTestTags.line(LONG_CART)).getUnclippedBoundsInRoot()
+        assertTrue("the last line $last ends under the snackbar $snackbar", last.bottom <= snackbar.top)
     }
 
     @Test
@@ -264,6 +297,9 @@ class CartScreenTest {
 
         /** Longer than a short snackbar stays (4 s). */
         const val SNACKBAR_GONE_MILLIS = 5_000L
+
+        /** More lines than a phone shows at once. */
+        const val LONG_CART = 8
     }
 
     private fun SemanticsNodeInteraction.lineCount(): Int {
