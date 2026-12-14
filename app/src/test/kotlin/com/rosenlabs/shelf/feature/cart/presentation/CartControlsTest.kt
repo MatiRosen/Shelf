@@ -1,8 +1,18 @@
 package com.rosenlabs.shelf.feature.cart.presentation
 
+import android.accessibilityservice.AccessibilityServiceInfo
+import android.content.Context
+import android.os.Looper
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityManager
+import android.view.accessibility.AccessibilityNodeProvider
+import android.view.accessibility.AccessibilityRecord
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.getValue
@@ -16,7 +26,9 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.getBoundsInRoot
@@ -30,6 +42,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.rosenlabs.shelf.core.designsystem.theme.ShelfTheme
@@ -39,8 +52,10 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.Duration
 
 @RunWith(AndroidJUnit4::class)
 class CartControlsTest {
@@ -164,6 +179,129 @@ class CartControlsTest {
     }
 
     @Test
+    fun `with TalkBack on, the card's add hands TalkBack to the plus, and the last minus hands it back`() {
+        talkBackOn()
+        var inCart by mutableStateOf(ProductInCart.NONE)
+        compose.setContent {
+            ShelfTheme {
+                CardCartControl(
+                    productId = 7,
+                    title = "Bag",
+                    inCart = inCart,
+                    onAdd = { inCart = ProductInCart(1, canAddOne = true, title = "Bag") },
+                    onRemoveOne = { inCart = ProductInCart.NONE },
+                )
+            }
+        }
+
+        compose.onNodeWithTag(CartControlsTestTags.addButton(7)).performClick()
+        assertTalkBackMovedTo(CartControlsTestTags.cardAddOne(7))
+
+        compose.onNodeWithTag(CartControlsTestTags.cardRemoveOne(7)).performClick()
+        assertTalkBackMovedTo(CartControlsTestTags.addButton(7))
+    }
+
+    @Test
+    fun `with TalkBack on, the detail's add hands TalkBack to the plus, and the last minus hands it back`() {
+        talkBackOn()
+        var inCart by mutableStateOf(ProductInCart.NONE)
+        compose.setContent {
+            ShelfTheme {
+                // As on the detail screen, which scrolls.
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    ProductCartControl(
+                        productId = 7,
+                        inCart = inCart,
+                        onAdd = { inCart = ProductInCart(1, canAddOne = true, title = "Bag") },
+                        onRemoveOne = { inCart = ProductInCart.NONE },
+                    )
+                }
+            }
+        }
+
+        compose.onNodeWithTag(CartControlsTestTags.detailAddButton(7)).performClick()
+        assertTalkBackMovedTo(CartControlsTestTags.addOne(7))
+
+        compose.onNodeWithTag(CartControlsTestTags.removeOne(7)).performClick()
+        assertTalkBackMovedTo(CartControlsTestTags.detailAddButton(7))
+    }
+
+    @Test
+    fun `with TalkBack on, a change made elsewhere does not move TalkBack`() {
+        talkBackOn()
+        var inCart by mutableStateOf(ProductInCart.NONE)
+        compose.setContent {
+            ShelfTheme { CardCartControl(7, "Bag", inCart, onAdd = {}, onRemoveOne = {}) }
+        }
+
+        inCart = ProductInCart(1, canAddOne = true, title = "Bag")
+        letTimePass()
+
+        compose.onNodeWithTag(CartControlsTestTags.cardAddOne(7)).assertIsNotFocused()
+        assertEquals(emptyList<Int>(), nodesTalkBackWasMovedTo())
+    }
+
+    @Test
+    fun `without TalkBack, adding takes no focus`() {
+        touchExploration(enabled = false)
+        var inCart by mutableStateOf(ProductInCart.NONE)
+        compose.setContent {
+            ShelfTheme {
+                CardCartControl(
+                    productId = 7,
+                    title = "Bag",
+                    inCart = inCart,
+                    onAdd = { inCart = ProductInCart(1, canAddOne = true, title = "Bag") },
+                    onRemoveOne = {},
+                )
+            }
+        }
+
+        compose.onNodeWithTag(CartControlsTestTags.addButton(7)).performClick()
+        letTimePass()
+
+        compose.onNodeWithTag(CartControlsTestTags.cardAddOne(7)).assertIsNotFocused()
+    }
+
+    private fun accessibility() = shadowOf(
+        ApplicationProvider.getApplicationContext<Context>().getSystemService(AccessibilityManager::class.java),
+    )
+
+    /** TalkBack as the app sees it: a service that explores by touch, which Compose then sends its events to. */
+    private fun talkBackOn() = with(accessibility()) {
+        setEnabled(true)
+        setTouchExplorationEnabled(true)
+        setEnabledAccessibilityServiceList(listOf(AccessibilityServiceInfo()))
+    }
+
+    private fun touchExploration(enabled: Boolean) = accessibility().setTouchExplorationEnabled(enabled)
+
+    /**
+     * The Compose nodes the app told TalkBack took the input focus, with a `TYPE_VIEW_FOCUSED` event each. TalkBack
+     * follows those. An event for the whole `ComposeView` (taking Android's focus) names no node, and moves nothing.
+     */
+    private fun nodesTalkBackWasMovedTo(): List<Int> = accessibility().sentAccessibilityEvents
+        .filter { it.eventType == AccessibilityEvent.TYPE_VIEW_FOCUSED }
+        .map { it.sourceVirtualId() }
+        .filter { it != AccessibilityNodeProvider.HOST_VIEW_ID }
+
+    /**
+     * Lets a second go by on both clocks, in steps: Compose's, which effects wait on, and the main looper's, which
+     * Compose's accessibility events wait on. Neither moves on its own in a test.
+     */
+    private fun letTimePass() = repeat((TALKBACK_WAIT_MILLIS / TIME_STEP_MILLIS).toInt()) {
+        compose.mainClock.advanceTimeBy(TIME_STEP_MILLIS)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(TIME_STEP_MILLIS))
+    }
+
+    /** Checks that the node with [tag] took the focus, and that the app told TalkBack so. */
+    private fun assertTalkBackMovedTo(tag: String) {
+        letTimePass()
+        val node = compose.onNodeWithTag(tag).assertIsFocused().fetchSemanticsNode()
+        assertTrue("TalkBack was not told that $tag took the focus", node.id in nodesTalkBackWasMovedTo())
+    }
+
+    @Test
     fun `the card's stepper spans the card, and its plus is disabled at 99`() {
         compose.setContent {
             ShelfTheme {
@@ -265,7 +403,18 @@ class CartControlsTest {
     private companion object {
         const val HOST = "test_host"
 
+        /** Longer than the app waits before it moves TalkBack, and than Compose's 100 ms between its events. */
+        const val TALKBACK_WAIT_MILLIS = 1_000L
+        const val TIME_STEP_MILLIS = 50L
+
         /** The narrowest card's inner width: 160 dp, less 12 dp of padding on each side. */
         val CARD_CONTENT_WIDTH = 136.dp
     }
 }
+
+/**
+ * The Compose node an event comes from: Compose numbers its virtual views after its semantics nodes. No public getter
+ * reads it, so this calls the hidden one; the virtual id is the source id's high 32 bits.
+ */
+private fun AccessibilityEvent.sourceVirtualId(): Int =
+    (AccessibilityRecord::class.java.getMethod("getSourceNodeId").invoke(this) as Long).shr(32).toInt()

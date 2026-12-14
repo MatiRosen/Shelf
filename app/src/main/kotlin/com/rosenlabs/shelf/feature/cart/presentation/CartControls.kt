@@ -39,7 +39,7 @@ import com.rosenlabs.shelf.core.designsystem.theme.ShelfTheme
  * The product card's control, as wide as the card under its price: "Add" while the product is not in the cart, then a
  * `− 2 +` stepper of the same height, so the card keeps its size. The short label fits the narrowest card; TalkBack
  * hears "Add [title] to cart", so a list of cards' buttons tells them apart. Its buttons take the surface's color, like
- * [stepperOnCardColors].
+ * [stepperOnCardColors]. When its tap swaps "Add" for the stepper or back, TalkBack moves along ([SwapFocus]).
  */
 @Composable
 fun CardCartControl(
@@ -50,12 +50,17 @@ fun CardCartControl(
     onRemoveOne: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val focus = rememberSwapFocus(form = inCart.quantity == 0)
     if (inCart.quantity == 0) {
         val label = stringResource(R.string.cart_add_named, title)
         FilledTonalButton(
-            onClick = onAdd,
+            onClick = {
+                focus.expectSwap()
+                onAdd()
+            },
             modifier = modifier
                 .fillMaxWidth()
+                .then(focus.target())
                 .testTag(CartControlsTestTags.addButton(productId))
                 .semantics { contentDescription = label },
             colors = ButtonDefaults.filledTonalButtonColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -76,9 +81,13 @@ fun CardCartControl(
             quantity = inCart.quantity,
             canAddOne = inCart.canAddOne,
             onAddOne = onAdd,
-            onRemoveOne = onRemoveOne,
+            onRemoveOne = {
+                if (inCart.quantity == 1) focus.expectSwap()
+                onRemoveOne()
+            },
             modifier = modifier.fillMaxWidth(),
             buttonColors = stepperOnCardColors(),
+            addOneModifier = focus.target(),
         )
     }
 }
@@ -91,7 +100,10 @@ fun CardCartControl(
 fun stepperOnCardColors(): IconButtonColors =
     IconButtonDefaults.filledTonalIconButtonColors(containerColor = MaterialTheme.colorScheme.surface)
 
-/** The product detail's control: "Add to cart" while the product is not in the cart, then a stepper. */
+/**
+ * The product detail's control: "Add to cart" while the product is not in the cart, then a stepper. When its tap swaps
+ * one for the other, TalkBack moves along ([SwapFocus]).
+ */
 @Composable
 fun ProductCartControl(
     productId: Int,
@@ -100,8 +112,15 @@ fun ProductCartControl(
     onRemoveOne: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val focus = rememberSwapFocus(form = inCart.quantity == 0)
     if (inCart.quantity == 0) {
-        Button(onClick = onAdd, modifier = modifier.testTag(CartControlsTestTags.detailAddButton(productId))) {
+        Button(
+            onClick = {
+                focus.expectSwap()
+                onAdd()
+            },
+            modifier = modifier.then(focus.target()).testTag(CartControlsTestTags.detailAddButton(productId)),
+        ) {
             Icon(painterResource(R.drawable.ic_add_shopping_cart), contentDescription = null)
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.cart_add))
@@ -113,8 +132,12 @@ fun ProductCartControl(
             quantity = inCart.quantity,
             canAddOne = inCart.canAddOne,
             onAddOne = onAdd,
-            onRemoveOne = onRemoveOne,
+            onRemoveOne = {
+                if (inCart.quantity == 1) focus.expectSwap()
+                onRemoveOne()
+            },
             modifier = modifier,
+            addOneModifier = focus.target(),
         )
     }
 }
@@ -122,7 +145,7 @@ fun ProductCartControl(
 /**
  * `− 2 +`: takes one unit out or adds one. The last unit out takes the product out of the cart. TalkBack hears the new
  * count, and each button names the product, because a cart holds many. Given more width than it needs, the buttons go
- * to its ends.
+ * to its ends. [addOneModifier] goes on the plus.
  */
 @Composable
 fun QuantityStepper(
@@ -133,6 +156,7 @@ fun QuantityStepper(
     onAddOne: () -> Unit,
     onRemoveOne: () -> Unit,
     modifier: Modifier = Modifier,
+    addOneModifier: Modifier = Modifier,
     buttonColors: IconButtonColors = IconButtonDefaults.filledTonalIconButtonColors(),
 ) {
     val count = pluralStringResource(R.plurals.cart_in_cart, quantity, quantity)
@@ -162,7 +186,7 @@ fun QuantityStepper(
         FilledTonalIconButton(
             onClick = onAddOne,
             enabled = canAddOne,
-            modifier = Modifier.testTag(tags.addOne),
+            modifier = addOneModifier.testTag(tags.addOne),
             colors = buttonColors,
         ) {
             Icon(
