@@ -122,7 +122,7 @@ milliseconds), seeding 10,000 products.
 
 ## Conventions for every task
 
-- Branch `feature/catalog` (PR #6). Before each commit: `git config user.email` must print `matias.rosenstein00@gmail.com`.
+- Branch `feature/catalog` (PR #6). Before each commit: `git config user.email` must print the author's personal git email.
 - Commits: Conventional Commits, subject ≤ 72 characters, body in English, ending with only
   `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 - Before a test run: `rm -rf app/build/kspCaches app/build/test-results/testDebugUnitTest`. Run `testDebugUnitTest`
@@ -143,6 +143,9 @@ milliseconds), seeding 10,000 products.
 ### Task 0b: Measure today's catalog with 10,000 products
 
 The baseline Task 13 compares with. No code changes.
+
+> Ran on the author's phone on 2026-12-13. Device checks now run on the `shelf_phone` and `shelf_tablet` emulators
+> (see the Brain note on the API 34 emulators): if this plan runs again, do Steps 1 to 3 on `shelf_phone`.
 
 - [ ] **Step 1: Seed.** On the phone (the current build, schema v1): `am force-stop`, then copy `shelf.db`, `-wal`
   and `-shm` out with `run-as com.rosenlabs.shelf cat databases/<file>`. A Python script in the job's `tmp` folder
