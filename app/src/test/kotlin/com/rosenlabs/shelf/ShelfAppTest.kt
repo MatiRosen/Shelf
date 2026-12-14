@@ -118,6 +118,24 @@ class ShelfAppTest {
         compose.onNodeWithTag(CatalogTestTags.SCREEN).assertIsDisplayed()
     }
 
+    @Test
+    fun `a second back while the cart closes stays on the catalog`() {
+        awaitTag(CartControlsTestTags.CART_BUTTON)
+        compose.onNodeWithTag(CartControlsTestTags.CART_BUTTON).performClick()
+        awaitTag(CartTestTags.BACK_BUTTON)
+        compose.waitForIdle() // The cart opens fully, so its first back is taken.
+
+        // Two quick taps: the second lands while the cart's exit transition still shows its back button.
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithTag(CartTestTags.BACK_BUTTON).performClick()
+        compose.mainClock.advanceTimeByFrame()
+        compose.onNodeWithTag(CartTestTags.BACK_BUTTON).performClick()
+        compose.mainClock.autoAdvance = true
+
+        awaitTag(CatalogTestTags.SCREEN)
+        compose.onNodeWithTag(CatalogTestTags.SCREEN).assertIsDisplayed()
+    }
+
     private companion object {
         const val TIMEOUT_MILLIS = 5_000L
     }
