@@ -170,6 +170,8 @@ class ShelfAppTest {
         }
         compose.waitForIdle()
 
+        // The gesture reached the navigation: the catalog is already composed under the cart.
+        compose.onNodeWithTag(CatalogTestTags.SCREEN).assertExists()
         assertEquals(fullSize, compose.onNodeWithTag(CartTestTags.SCREEN).getUnclippedBoundsInRoot())
 
         compose.runOnUiThread { dispatcher.onBackPressed() }
