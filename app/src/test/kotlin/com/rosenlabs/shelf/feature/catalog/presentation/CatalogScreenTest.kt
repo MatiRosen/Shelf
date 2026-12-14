@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
@@ -19,6 +21,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -34,6 +37,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.util.Locale
 
 @RunWith(AndroidJUnit4::class)
@@ -77,6 +81,23 @@ class CatalogScreenTest {
         show(CatalogPreviewData.loading, cartSlots = testSlots)
 
         compose.onNodeWithTag("test_cart_action").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = RobolectricDeviceQualifiers.Pixel7)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // Measures the text with the real font, as a phone does.
+    fun `the cart's control leaves the whole width to the price, so a long price stays on one line`() {
+        show(CatalogPreviewData.products(Locale.US), cartSlots = testSlots)
+
+        // Product 5 costs ARS 1,140,495.00, the longest price of the samples.
+        val price = compose.onNodeWithTag(CatalogTestTags.productPrice(5), useUnmergedTree = true)
+        assertEquals(1, price.lineCount())
+    }
+
+    private fun SemanticsNodeInteraction.lineCount(): Int {
+        val layouts = mutableListOf<TextLayoutResult>()
+        fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        return layouts.single().lineCount
     }
 
     @Test

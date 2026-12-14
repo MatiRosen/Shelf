@@ -1,5 +1,7 @@
 package com.rosenlabs.shelf.feature.cart.presentation
 
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -11,17 +13,22 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.rosenlabs.shelf.core.designsystem.theme.ShelfTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(AndroidJUnit4::class)
 class CartControlsTest {
@@ -57,6 +64,26 @@ class CartControlsTest {
         compose.onNodeWithTag(CartControlsTestTags.CART_WARNING, useUnmergedTree = true).assertIsDisplayed()
         compose.waitForIdle()
         assertTrue(opened)
+    }
+
+    @OptIn(ExperimentalMaterial3Api::class)
+    @Test
+    @Config(qualifiers = RobolectricDeviceQualifiers.Pixel7)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // Measures the badge's text with the real font, as a phone does.
+    fun `at the end of a top bar, the cart button's count and warning stay on the screen`() {
+        compose.setContent {
+            ShelfTheme {
+                TopAppBar(title = {}, actions = { CartButton(units = 120, unavailableCount = 1, onClick = {}) })
+            }
+        }
+
+        val screen = compose.onRoot().getUnclippedBoundsInRoot()
+        val badge = compose.onNodeWithTag(CartControlsTestTags.CART_BADGE, useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        val warning = compose.onNodeWithTag(CartControlsTestTags.CART_WARNING, useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        assertTrue("the count ends at ${badge.right}, past ${screen.right}", badge.right <= screen.right)
+        assertTrue("the warning ends at ${warning.right}, past ${screen.right}", warning.right <= screen.right)
     }
 
     @Test

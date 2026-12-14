@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -115,9 +114,10 @@ internal fun CatalogGrid(
 }
 
 /**
- * Photo, title and price, with [cartControl] (the cart's add button) beside the price. One TalkBack node reads the
- * title and the price; the photo is decorative, and a clickable control keeps its own node. On wide screens the
- * product open in the detail pane is highlighted and marked selected.
+ * Photo, title and price, with [cartControl] (the cart's add button) over the photo's bottom-end corner, so the
+ * price keeps the card's whole width and a long one never breaks. One TalkBack node reads the title and the price;
+ * the photo is decorative, and a clickable control keeps its own node. On wide screens the product open in the
+ * detail pane is highlighted and marked selected.
  */
 @Composable
 internal fun ProductCard(
@@ -140,14 +140,17 @@ internal fun ProductCard(
             CardDefaults.cardColors()
         },
     ) {
-        AsyncImage(
-            model = item.imageUrl,
-            contentDescription = null,
-            modifier = Modifier.fillMaxWidth().aspectRatio(1f).background(Color.White).padding(12.dp),
-            placeholder = painterResource(R.drawable.ic_image),
-            error = painterResource(R.drawable.ic_image),
-            contentScale = ContentScale.Fit,
-        )
+        Box {
+            AsyncImage(
+                model = item.imageUrl,
+                contentDescription = null,
+                modifier = Modifier.fillMaxWidth().aspectRatio(1f).background(Color.White).padding(12.dp),
+                placeholder = painterResource(R.drawable.ic_image),
+                error = painterResource(R.drawable.ic_image),
+                contentScale = ContentScale.Fit,
+            )
+            Box(Modifier.align(Alignment.BottomEnd).padding(4.dp)) { cartControl() }
+        }
         Column(Modifier.padding(12.dp)) {
             Text(
                 text = item.title,
@@ -156,15 +159,12 @@ internal fun ProductCard(
                 minLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = item.priceText,
-                    modifier = Modifier.weight(1f).testTag(CatalogTestTags.productPrice(item.id)),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                cartControl()
-            }
+            Text(
+                text = item.priceText,
+                modifier = Modifier.padding(top = 4.dp).testTag(CatalogTestTags.productPrice(item.id)),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
         }
     }
 }

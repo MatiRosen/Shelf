@@ -1,7 +1,9 @@
 package com.rosenlabs.shelf.feature.cart.presentation
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -38,54 +40,63 @@ fun badgeText(count: Int, overflow: String): String = if (count > MAX_BADGE_COUN
 private const val MAX_BADGE_COUNT = 99
 
 /**
- * The cart button the app shell puts in the catalog's top bar. Its badge counts the units the user can buy, and shows
- * a warning while some product in the cart is no longer available. TalkBack reads both in the button's label.
+ * The cart button the app shell puts in the catalog's top bar. Its badge counts the units the user can buy, and a red
+ * warning on its other corner shows while some product in the cart is no longer available. Apart, they never widen the
+ * badge past the screen's edge. TalkBack reads both in the button's label.
  */
 @Composable
 fun CartButton(units: Int, unavailableCount: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val unitsLabel = pluralStringResource(R.plurals.cart_open, units, units)
     val unavailableLabel = pluralStringResource(R.plurals.cart_open_unavailable, unavailableCount, unavailableCount)
     val label = if (unavailableCount > 0) "$unitsLabel, $unavailableLabel" else unitsLabel
-    val warns = unavailableCount > 0
-    val colors = MaterialTheme.colorScheme
     IconButton(
         onClick = onClick,
         modifier = modifier.testTag(CartControlsTestTags.CART_BUTTON).semantics { contentDescription = label },
     ) {
-        BadgedBox(
-            badge = {
-                if (units > 0 || warns) {
-                    Badge(
-                        modifier = Modifier.testTag(CartControlsTestTags.CART_BADGE),
-                        containerColor = if (warns) colors.error else colors.primary,
-                        contentColor = if (warns) colors.onError else colors.onPrimary,
-                    ) {
-                        if (warns) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_warning),
-                                contentDescription = null,
-                                modifier = Modifier.size(12.dp).testTag(CartControlsTestTags.CART_WARNING),
-                            )
+        Box {
+            BadgedBox(
+                badge = {
+                    if (units > 0) {
+                        Badge(
+                            modifier = Modifier.testTag(CartControlsTestTags.CART_BADGE),
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                        ) {
+                            BadgeCount(units)
                         }
-                        if (units > 0) BadgeCount(units)
                     }
+                },
+            ) {
+                Icon(painterResource(R.drawable.ic_cart), contentDescription = null)
+            }
+            if (unavailableCount > 0) {
+                Badge(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .offset(x = -WARNING_OFFSET, y = -WARNING_OFFSET / 2)
+                        .testTag(CartControlsTestTags.CART_WARNING),
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError,
+                ) {
+                    Icon(painterResource(R.drawable.ic_warning), contentDescription = null, Modifier.size(12.dp))
                 }
-            },
-        ) {
-            Icon(painterResource(R.drawable.ic_cart), contentDescription = null)
+            }
         }
     }
 }
 
+/** How far the warning sits out of the icon's corner: inside the space the button leaves left of its icon. */
+private val WARNING_OFFSET = 10.dp
+
 /**
- * The product card's button: adds one unit. Its badge says how many are in the cart, and TalkBack hears the new count
- * when it changes. Disabled at the most a cart takes.
+ * The product card's button: adds one unit. Its tonal container keeps it visible over the card's photo. Its badge says
+ * how many are in the cart, and TalkBack hears the new count when it changes. Disabled at the most a cart takes.
  */
 @Composable
 fun AddToCartButton(productId: Int, inCart: ProductInCart, onAdd: () -> Unit, modifier: Modifier = Modifier) {
     val label = stringResource(R.string.cart_add)
     val count = pluralStringResource(R.plurals.cart_in_cart, inCart.quantity, inCart.quantity)
-    IconButton(
+    FilledTonalIconButton(
         onClick = onAdd,
         enabled = inCart.canAddOne,
         modifier = modifier.testTag(CartControlsTestTags.addButton(productId)).semantics {
