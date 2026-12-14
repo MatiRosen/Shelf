@@ -38,6 +38,7 @@ import androidx.paging.compose.itemContentType
 import androidx.paging.compose.itemKey
 import coil3.compose.AsyncImage
 import com.rosenlabs.shelf.R
+import com.rosenlabs.shelf.core.designsystem.component.MessageContent
 
 /**
  * The scrolling part of the catalog: search, chips and rate on top, then the product cards, page by page from

@@ -39,6 +39,8 @@ import androidx.window.core.layout.WindowSizeClass.Companion.HEIGHT_DP_MEDIUM_LO
 import androidx.window.core.layout.WindowSizeClass.Companion.WIDTH_DP_MEDIUM_LOWER_BOUND
 import coil3.compose.AsyncImage
 import com.rosenlabs.shelf.R
+import com.rosenlabs.shelf.core.designsystem.component.FullScreenMessage
+import com.rosenlabs.shelf.core.designsystem.component.LoadingMessage
 import com.rosenlabs.shelf.core.designsystem.theme.ShelfTheme
 import java.util.Locale
 

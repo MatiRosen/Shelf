@@ -1,4 +1,4 @@
-package com.rosenlabs.shelf.feature.catalog.presentation
+package com.rosenlabs.shelf.core.designsystem.component
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
  * that pull to refresh works on it.
  */
 @Composable
-internal fun FullScreenMessage(
+fun FullScreenMessage(
     text: String,
     modifier: Modifier = Modifier,
     @DrawableRes iconRes: Int? = null,
@@ -53,7 +53,7 @@ internal fun FullScreenMessage(
 
 /** An icon, a text and an optional action, centered. [isAlert] makes TalkBack read the text when it appears. */
 @Composable
-internal fun MessageContent(
+fun MessageContent(
     text: String,
     modifier: Modifier = Modifier,
     @DrawableRes iconRes: Int? = null,
@@ -85,7 +85,7 @@ internal fun MessageContent(
 
 /** A progress indicator with a text, read by TalkBack as one node. */
 @Composable
-internal fun LoadingMessage(text: String, modifier: Modifier = Modifier) {
+fun LoadingMessage(text: String, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier.semantics(mergeDescendants = true) {},
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
