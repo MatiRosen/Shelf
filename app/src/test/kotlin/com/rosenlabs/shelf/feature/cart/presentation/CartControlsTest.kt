@@ -13,12 +13,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -39,6 +45,9 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
@@ -263,6 +272,28 @@ class CartControlsTest {
         compose.onNodeWithTag(CartControlsTestTags.cardAddOne(7)).assertIsNotFocused()
     }
 
+    @Test
+    fun `with TalkBack on and a keyboard, the plus is one stop of the Tab key`() {
+        talkBackOn()
+        lateinit var inputMode: InputModeManager
+        compose.setContent {
+            inputMode = LocalInputModeManager.current
+            ShelfTheme {
+                Column {
+                    CardCartControl(7, "Bag", ProductInCart(1, canAddOne = true, title = "Bag"), {}, {})
+                    Button(onClick = {}, modifier = Modifier.testTag(NEXT)) { Text("Next") }
+                }
+            }
+        }
+        compose.runOnIdle { inputMode.requestInputMode(InputMode.Keyboard) }
+        compose.onNodeWithTag(CartControlsTestTags.cardRemoveOne(7)).requestFocus()
+
+        compose.onRoot().performKeyInput { pressKey(Key.Tab) }
+        compose.onNodeWithTag(CartControlsTestTags.cardAddOne(7)).assertIsFocused()
+        compose.onRoot().performKeyInput { pressKey(Key.Tab) }
+        compose.onNodeWithTag(NEXT).assertIsFocused()
+    }
+
     private fun accessibility() = shadowOf(
         ApplicationProvider.getApplicationContext<Context>().getSystemService(AccessibilityManager::class.java),
     )
@@ -402,6 +433,7 @@ class CartControlsTest {
 
     private companion object {
         const val HOST = "test_host"
+        const val NEXT = "test_next"
 
         /** Longer than the app waits before it moves TalkBack, and than Compose's 100 ms between its events. */
         const val TALKBACK_WAIT_MILLIS = 1_000L

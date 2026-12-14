@@ -1,7 +1,6 @@
 package com.rosenlabs.shelf.feature.cart.presentation
 
 import android.view.accessibility.AccessibilityManager
-import androidx.compose.foundation.focusable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -11,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
@@ -35,8 +35,12 @@ class SwapFocus internal constructor(private val talkBackOn: Boolean) {
         swapExpected = talkBackOn
     }
 
-    /** For the control that takes the place of the one tapped. */
-    fun target(): Modifier = if (talkBackOn) Modifier.focusRequester(requester).focusable() else Modifier
+    /**
+     * For the control that takes the place of the one tapped. A button takes the focus only from a keyboard, not after
+     * a touch: this lets its own focus take it after a touch too, so a keyboard still stops on it once.
+     */
+    fun target(): Modifier =
+        if (talkBackOn) Modifier.focusRequester(requester).focusProperties { canFocus = true } else Modifier
 
     internal suspend fun onSwapped() {
         if (!swapExpected) return
