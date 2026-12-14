@@ -29,7 +29,8 @@ internal object CartPreviewData {
 
     /** A cart with [quantities] by product id; the products in [unavailable] are no longer sold. */
     private fun cart(locale: Locale, quantities: Map<Int, Int>, unavailable: Set<Int> = emptySet()): CartUiState {
-        val lines = samples.map { sample ->
+        val inCart = samples.filter { it.id in quantities || it.id in unavailable }
+        val lines = inCart.map { sample ->
             val image = "https://fakestoreapi.com/img/${sample.image}"
             if (sample.id in unavailable) {
                 CartLineItem.Unavailable(sample.id, sample.title, image)
@@ -47,7 +48,7 @@ internal object CartPreviewData {
                 )
             }
         }
-        val available = samples.filter { it.id !in unavailable }
+        val available = inCart.filter { it.id !in unavailable }
         val total = available.fold(BigDecimal.ZERO) { sum, sample ->
             sum + BigDecimal(sample.usd) * rate * quantities.getValue(sample.id).toBigDecimal()
         }
@@ -71,6 +72,10 @@ internal object CartPreviewData {
     fun withUnavailable(locale: Locale): CartUiState = cart(locale, mapOf(1 to 2, 2 to 1), unavailable = setOf(3))
 
     fun clearDialog(locale: Locale): CartUiState = content(locale).copy(showsClearDialog = true)
+
+    /** Right after the jacket left the cart: it is out of the lines and the total, and "Undo" offers it back. */
+    fun afterDeleting(locale: Locale): CartUiState =
+        cart(locale, mapOf(1 to 2, 2 to 1)).copy(message = CartMessage.Deleted(samples.last().title))
 
     /** 99 backpacks, the most a cart takes: their stepper cannot add more. */
     fun atMost(locale: Locale): CartUiState = cart(locale, mapOf(1 to 99, 2 to 1, 3 to 1))

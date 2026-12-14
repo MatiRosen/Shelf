@@ -8,7 +8,7 @@ enum class CartStateSample(val state: (Locale) -> CartUiState, val opensDialog: 
     UNAVAILABLE(CartPreviewData::withUnavailable),
     CLEAR_DIALOG(CartPreviewData::clearDialog, opensDialog = true),
     /** Right after a product left the cart: "Undo" shows over the lines, above or beside the summary. */
-    UNDO({ locale -> CartPreviewData.content(locale).copy(message = CartMessage.Deleted("Mens Cotton Jacket")) }),
+    UNDO(CartPreviewData::afterDeleting),
     ;
 
     val fileName: String get() = name.lowercase(Locale.ROOT)
