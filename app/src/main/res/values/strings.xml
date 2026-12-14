@@ -57,4 +57,51 @@
         <item quantity="other">%d ratings</item>
     </plurals>
     <string name="product_detail_description">Description</string>
+
+    <!-- Cart -->
+    <string name="cart_title">Cart</string>
+    <string name="cart_back">Back to the catalog</string>
+    <string name="cart_loading">Loading the cart</string>
+    <string name="cart_empty">Your cart is empty.</string>
+    <string name="cart_browse">Browse the catalog</string>
+    <string name="cart_clear">Clear</string>
+    <string name="cart_clear_title">Clear the cart?</string>
+    <string name="cart_clear_text">Every product will leave the cart.</string>
+    <string name="cart_clear_confirm">Clear</string>
+    <string name="cart_clear_cancel">Cancel</string>
+    <string name="cart_deleted">%1$s left the cart</string>
+    <string name="cart_undo">Undo</string>
+    <string name="cart_write_failed">Couldn\'t update the cart</string>
+    <string name="cart_checkout">Buy</string>
+    <string name="cart_checkout_soon">Buying arrives in the next version</string>
+    <string name="cart_total">Total</string>
+    <plurals name="cart_units">
+        <item quantity="one">%d unit</item>
+        <item quantity="other">%d units</item>
+    </plurals>
+    <string name="cart_unit_price">%1$s each</string>
+    <string name="cart_rate_live">USD 1 = %1$s · %2$s</string>
+    <string name="cart_rate_reference">Reference rate: USD 1 = %1$s</string>
+    <string name="cart_unavailable">No longer available</string>
+    <plurals name="cart_unavailable_notice">
+        <item quantity="one">%d product in your cart is no longer available.</item>
+        <item quantity="other">%d products in your cart are no longer available.</item>
+    </plurals>
+    <string name="cart_delete">Delete %1$s from the cart</string>
+    <string name="cart_add">Add to cart</string>
+    <string name="cart_add_one">Add one unit of %1$s</string>
+    <string name="cart_remove_one">Remove one unit of %1$s</string>
+    <plurals name="cart_in_cart">
+        <item quantity="one">%d in the cart</item>
+        <item quantity="other">%d in the cart</item>
+    </plurals>
+    <plurals name="cart_open">
+        <item quantity="one">Cart, %d unit</item>
+        <item quantity="other">Cart, %d units</item>
+    </plurals>
+    <plurals name="cart_open_unavailable">
+        <item quantity="one">%d product unavailable</item>
+        <item quantity="other">%d products unavailable</item>
+    </plurals>
+    <string name="cart_badge_overflow" translatable="false">99+</string>
 </resources>
