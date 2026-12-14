@@ -109,7 +109,8 @@ class CatalogExtrasScreenshotTest {
                     products = staticPages(CatalogPreviewData.items(theme.locale)),
                     onAction = {},
                     onProductClick = {},
-                    cartSlots = cartSlotsSample(unavailableCount = 1),
+                    // 120 units, so the count shows "99+" beside the warning.
+                    cartSlots = cartSlotsSample(quantities = mapOf(1 to 99, 2 to 21), unavailableCount = 1),
                 )
             }
         }

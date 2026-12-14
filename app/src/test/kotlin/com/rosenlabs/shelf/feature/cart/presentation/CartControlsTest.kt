@@ -1,6 +1,7 @@
 package com.rosenlabs.shelf.feature.cart.presentation
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.TopAppBar
@@ -18,6 +19,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
@@ -76,6 +78,19 @@ class CartControlsTest {
     }
 
     @OptIn(ExperimentalMaterial3Api::class)
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // Measures the badge's text with the real font, as a phone does.
+    fun `the button does not cut its badges, even at 99+`() {
+        compose.setContent {
+            ShelfTheme { Box(Modifier.padding(24.dp)) { CartButton(units = 120, unavailableCount = 1, onClick = {}) } }
+        }
+
+        for (tag in listOf(CartControlsTestTags.CART_BADGE, CartControlsTestTags.CART_WARNING)) {
+            val badge = compose.onNodeWithTag(tag, useUnmergedTree = true)
+            assertEquals("$tag is cut", badge.getUnclippedBoundsInRoot(), badge.getBoundsInRoot())
+        }
+    }
+
     @Test
     @Config(qualifiers = RobolectricDeviceQualifiers.Pixel7)
     @GraphicsMode(GraphicsMode.Mode.NATIVE) // Measures the badge's text with the real font, as a phone does.
