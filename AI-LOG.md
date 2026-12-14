@@ -4,7 +4,9 @@ Cómo usé inteligencia artificial para construir Shelf.
 
 ## Herramientas
 
-- **Claude Code (Claude Opus 5.5)**, en la terminal: planificación, código, tests, revisión de PRs y documentación.
+- **Claude Code (Claude Opus 5.5)**, en la terminal: planificación, código, tests, revisión de PRs, documentación y el
+  ícono de la app. Claude lo dibujó como vector y lo acepté tal cual. Un script genera desde ese vector los íconos de
+  Android 7.
 - **Skills de MobiAI**: brainstorming y planificación de features, TDD, verificación antes de dar algo por terminado y apertura de PRs.
 - **Skills propias** (`.claude/skills/`): `/new-feature`, `/review-pr`, `/release`, `/ai-log` y `/journey`.
 - **Hooks propios** (`.claude/hooks/`): bloquean commits y pushes fuera de git flow, corren los tests antes de abrir un PR y avisan cuando un import rompe las capas.
@@ -61,6 +63,14 @@ Los tests probaban los tamaños que se nos ocurrieron (un celular, el horizontal
 
 **Dos arreglos que los tests daban por buenos.** Le pedí a Claude que sacara la animación al volver del carrito. Sacó la de la navegación, y su test pasaba porque tocaba la flecha de arriba. Yo volvía con el gesto, que usa otras animaciones, y la pantalla se seguía achicando. Con el badge del carrito pasó lo mismo: el test medía el badge sin el recorte del botón, y en pantalla el "99+" se veía "99". Los dos tests pasaban porque no medían lo que yo veía. Y el arreglo del badge tampoco alcanzaba: un segundo `/review-pr` encontró que con la letra al 130% el "99+" se salía de la pantalla, porque el test nuevo medía solo con la letra normal. Aprendí que el test tiene que usar el mismo camino que la persona, medir lo que se ve y probar también con letra grande.
 
+**El primer arreglo de TalkBack pasaba los tests y no andaba.** Al tocar "Agregar", el botón se reemplaza por `− 1 +`
+y TalkBack perdía su lugar. El primer arreglo de Claude le daba el foco al `+`, y el test comprobaba justamente eso. En
+el emulador con TalkBack anduvo una vez, y al repetirlo el lector se quedaba en el título o se iba a la flecha de atrás.
+Claude encontró la causa en el código de Compose: le avisa a TalkBack solo de los nodos que ya estaban en su última
+foto de la pantalla, que toma cada 100 ms. Ahora el foco se pide 250 ms después, y el test revisa el evento que recibe
+TalkBack: sin la espera, falla. Aprendí que en accesibilidad hay que probar lo que le llega al lector de pantalla, no el
+estado de la UI.
+
 ## Decisiones mías
 
 - **Tests antes de cada PR, no después de cada tarea.** Compilar tarda, así que el chequeo completo corre antes de abrir cada PR.
@@ -76,6 +86,9 @@ Los tests probaban los tamaños que se nos ocurrieron (un celular, el horizontal
 - **Cache de Gradle `basic`.** El cache por defecto de setup-gradle es propietario y usarlo implica aceptar los términos de uso de Gradle. Elegí `basic`, que es MIT, aunque arranca de cero cuando cambia un archivo de build.
 - **El control del carrito va debajo del precio, no sobre la foto.** Claude lo había puesto en la esquina de la foto. Lo descarté al probar la app: con una foto de fondo oscuro se perdería. La tarjeta tiene ahora una fila debajo del precio con "Agregar", que pasa a ser `− 2 +` cuando el producto ya está en el carrito.
 - **El total del carrito siempre en el mismo lugar.** El resumen ponía el total al lado del rótulo o debajo, según el ancho. Pedí rediseñarlo para que se lea igual en cualquier pantalla.
+- **Dos hallazgos menores del review del carrito entran en la v1.0.** TalkBack perdía su lugar al agregar un producto,
+  y el carrito volvía a consultar los productos con cada cambio de cantidad. Los metí en la v1.0 porque son lo primero
+  que vería alguien que revise el código a nivel técnico. Los otros dos quedaron como issues para la 1.1 (#9 y #10).
 
 ## Qué haría distinto
 
