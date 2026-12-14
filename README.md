@@ -4,7 +4,8 @@ App Android de catálogo de productos y carrito, construida sobre la API públic
 [FakeStore](https://fakestoreapi.com). Los precios llegan en dólares y la app los muestra en pesos argentinos, con
 la mejor cotización del día para comprar dólares según [comparadolar.ar](https://comparadolar.ar).
 
-> Estado: v1.0.0 en desarrollo. El catálogo y el carrito están listos.
+> Estado: v1.0.0, con el catálogo y el carrito. El APK firmado de cada versión está en
+> [Releases](https://github.com/MatiRosen/Shelf/releases), y los cambios en [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Qué hace
 
