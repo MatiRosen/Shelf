@@ -105,13 +105,14 @@ com.rosenlabs.shelf           # app shell: Application, MainActivity, the naviga
         │   ├── repository/   # repository interfaces, and other interfaces that data implements
         │   └── usecase/      # use cases
         ├── presentation/     # the feature's navigation, and what its screens share
-        │   └── <screen>/     # one package per screen: ViewModel, UiState, screen, route, test tags
+        │   └── <screen>/     # one per screen, or per UI piece with its own ViewModel (the cart's controls)
         └── di/               # Hilt modules for this feature
 ```
 
 - A type goes where the end of its name says: `*UseCase` in `domain.usecase`, a domain `*Repository` in
   `domain.repository`, `*Api` and `*Dto` in `data.remote`, `*Entity`, `*Dao` and a feature's `*Database` in
-  `data.local`, and a `*ViewModel` in its screen's package. Tests live in the package of what they test.
+  `data.local`, and a `*ViewModel` in its screen's package. Tests live in the package of what they test, which is not
+  always the one their name suggests.
 
 - Only the app shell lives in the root package. It wires the features together, so it may import any of them.
 - A feature never imports another feature's `data` or `presentation`. When two features need the same thing, it goes to `core` or behind a domain interface.
