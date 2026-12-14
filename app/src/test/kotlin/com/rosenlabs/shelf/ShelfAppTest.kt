@@ -125,10 +125,9 @@ class ShelfAppTest {
         awaitTag(CartTestTags.BACK_BUTTON)
         compose.waitForIdle() // The cart opens fully, so its first back is taken.
 
-        // Two quick taps: the second lands while the cart's exit transition still shows its back button.
+        // Two quick taps: the second lands before the screen has redrawn without the cart's back button.
         compose.mainClock.autoAdvance = false
         compose.onNodeWithTag(CartTestTags.BACK_BUTTON).performClick()
-        compose.mainClock.advanceTimeByFrame()
         compose.onNodeWithTag(CartTestTags.BACK_BUTTON).performClick()
         compose.mainClock.autoAdvance = true
 
@@ -136,7 +135,29 @@ class ShelfAppTest {
         compose.onNodeWithTag(CatalogTestTags.SCREEN).assertIsDisplayed()
     }
 
+    @Test
+    fun `closing the cart shows the catalog at once, with no transition`() {
+        awaitTag(CartControlsTestTags.CART_BUTTON)
+        compose.onNodeWithTag(CartControlsTestTags.CART_BUTTON).performClick()
+        awaitTag(CartTestTags.BACK_BUTTON)
+        compose.waitForIdle()
+
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithTag(CartTestTags.BACK_BUTTON).performClick()
+        repeat(FRAMES_TO_REDRAW) { compose.mainClock.advanceTimeByFrame() }
+
+        compose.onNodeWithTag(CartTestTags.SCREEN).assertDoesNotExist()
+        compose.onNodeWithTag(CatalogTestTags.SCREEN).assertIsDisplayed()
+        compose.mainClock.autoAdvance = true
+    }
+
     private companion object {
         const val TIMEOUT_MILLIS = 5_000L
+
+        /**
+         * 160 ms: without a transition the catalog shows by the 2nd frame and the cart is gone by the 4th; the default
+         * cross-fade keeps the cart for 700 ms.
+         */
+        const val FRAMES_TO_REDRAW = 10
     }
 }

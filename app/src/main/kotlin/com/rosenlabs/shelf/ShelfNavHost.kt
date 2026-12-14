@@ -1,5 +1,7 @@
 package com.rosenlabs.shelf
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
@@ -20,7 +22,16 @@ import com.rosenlabs.shelf.feature.catalog.presentation.catalogDestination
  */
 @Composable
 fun ShelfNavHost(modifier: Modifier = Modifier, navController: NavHostController = rememberNavController()) {
-    NavHost(navController = navController, startDestination = Catalog, modifier = modifier) {
+    NavHost(
+        navController = navController,
+        startDestination = Catalog,
+        modifier = modifier,
+        // Screens switch at once: the default 700 ms cross-fade showed the cart and the catalog over each other.
+        enterTransition = { EnterTransition.None },
+        exitTransition = { ExitTransition.None },
+        popEnterTransition = { EnterTransition.None },
+        popExitTransition = { ExitTransition.None },
+    ) {
         catalogDestination(
             cartSlots = CatalogCartSlots(
                 topBarAction = {

@@ -13,8 +13,8 @@ import kotlinx.serialization.Serializable
 data object Cart
 
 /**
- * Registers the cart. [onBack] runs only while the cart is resumed: a second tap during its exit transition would pop
- * the catalog too, and leave the app on an empty screen.
+ * Registers the cart. [onBack] runs only while the cart is resumed: a second tap that lands before the screen redraws
+ * would pop the catalog too, and leave the app on an empty screen.
  */
 fun NavGraphBuilder.cartDestination(onBack: () -> Unit) {
     composable<Cart> { CartRoute(onBack = dropUnlessResumed(block = onBack)) }
