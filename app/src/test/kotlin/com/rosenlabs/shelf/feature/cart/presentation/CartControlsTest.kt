@@ -38,6 +38,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -94,7 +95,24 @@ class CartControlsTest {
     @Test
     @Config(qualifiers = RobolectricDeviceQualifiers.Pixel7)
     @GraphicsMode(GraphicsMode.Mode.NATIVE) // Measures the badge's text with the real font, as a phone does.
-    fun `at the end of a top bar, the cart button's count and warning stay on the screen`() {
+    fun `at the end of a top bar, the cart button's count and warning stay on the screen`() =
+        assertBadgesFitAtTheEndOfATopBar()
+
+    @Test
+    @Config(qualifiers = RobolectricDeviceQualifiers.Pixel7)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `at 130 percent font, the cart button's badges stay on the screen, apart`() =
+        assertBadgesFitAtTheEndOfATopBar(fontScale = 1.3f)
+
+    @Test
+    @Config(qualifiers = RobolectricDeviceQualifiers.Pixel7)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `at 200 percent font, the cart button's badges stay on the screen, apart`() =
+        assertBadgesFitAtTheEndOfATopBar(fontScale = 2f)
+
+    /** "99+" and the warning, on the top bar's last action: both on the screen, and neither over the other. */
+    private fun assertBadgesFitAtTheEndOfATopBar(fontScale: Float = 1f) {
+        RuntimeEnvironment.setFontScale(fontScale)
         compose.setContent {
             ShelfTheme {
                 TopAppBar(title = {}, actions = { CartButton(units = 120, unavailableCount = 1, onClick = {}) })
@@ -108,6 +126,9 @@ class CartControlsTest {
             .getUnclippedBoundsInRoot()
         assertTrue("the count ends at ${badge.right}, past ${screen.right}", badge.right <= screen.right)
         assertTrue("the warning ends at ${warning.right}, past ${screen.right}", warning.right <= screen.right)
+        val apart = badge.right <= warning.left || warning.right <= badge.left ||
+            badge.bottom <= warning.top || warning.bottom <= badge.top
+        assertTrue("the count $badge and the warning $warning overlap", apart)
     }
 
     @Test
