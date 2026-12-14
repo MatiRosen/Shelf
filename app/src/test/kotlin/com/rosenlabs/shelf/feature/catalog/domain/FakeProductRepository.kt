@@ -5,6 +5,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 
 /**
  * The catalog's products in memory, filtered and sorted in Kotlin the way Room does it in SQL. Discontinued products
@@ -20,6 +21,10 @@ class FakeProductRepository : ProductRepository {
     var refreshCount = 0
         private set
 
+    /** How many times something started to collect [observeProducts]. */
+    var productsSubscriptions = 0
+        private set
+
     override fun observeChanges(): Flow<Unit> = products.map { }
 
     override suspend fun overview(query: CatalogQuery): CatalogOverview = onSale().let { all ->
@@ -33,7 +38,7 @@ class FakeProductRepository : ProductRepository {
         products.map { all -> all.firstOrNull { it.id == id && !it.isDiscontinued } }
 
     override fun observeProducts(ids: Set<Int>): Flow<List<Product>> =
-        products.map { all -> all.filter { it.id in ids } }
+        products.map { all -> all.filter { it.id in ids } }.onStart { productsSubscriptions++ }
 
     override suspend fun refresh(): DataResult<Unit> {
         refreshCount++

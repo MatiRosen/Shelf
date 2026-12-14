@@ -3,6 +3,7 @@ package com.rosenlabs.shelf.feature.exchangerate.domain
 import com.rosenlabs.shelf.core.domain.DataResult
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.onStart
 
 class FakeExchangeRateRepository : ExchangeRateRepository {
 
@@ -14,7 +15,11 @@ class FakeExchangeRateRepository : ExchangeRateRepository {
     var fetchCount = 0
         private set
 
-    override fun observeLatest(): Flow<ExchangeRate.Live?> = latest
+    /** How many times something started to collect [observeLatest]. */
+    var latestSubscriptions = 0
+        private set
+
+    override fun observeLatest(): Flow<ExchangeRate.Live?> = latest.onStart { latestSubscriptions++ }
 
     override suspend fun fetchQuotes(): DataResult<List<DollarQuote>> {
         fetchCount++
