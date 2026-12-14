@@ -1,6 +1,7 @@
 # Records the Roborazzi reference images on Linux, never on a developer's machine: Robolectric draws text
 # differently on each OS. The `record-screenshots` label on a pull request records them and commits them to its
-# branch. A push made with GITHUB_TOKEN starts no workflow, so the next push to the branch verifies them (ci.yml).
+# branch. A push made with GITHUB_TOKEN runs no CI: GitHub lists that commit's CI run as action_required, with no
+# jobs, which is not a failure. The next push to the branch verifies the images (ci.yml).
 name: Record screenshots
 
 on:
