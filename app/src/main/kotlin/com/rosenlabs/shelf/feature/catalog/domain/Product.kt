@@ -11,6 +11,8 @@ data class Product(
     val price: Money,
     val imageUrl: String,
     val rating: Rating,
+    /** FakeStore no longer returns it. The catalog hides it; a cart keeps it, marked as no longer available. */
+    val isDiscontinued: Boolean = false,
 )
 
 /** The average rating out of 5, and how many people rated. */

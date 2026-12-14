@@ -38,3 +38,14 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
         db.execSQL("CREATE INDEX IF NOT EXISTS `index_products_category` ON `products` (`category`)")
     }
 }
+
+/**
+ * Version 3 adds `discontinued`: a refresh marks the products FakeStore stops returning instead of deleting them, so a
+ * cart can still name them. Every product cached before the update is on sale.
+ */
+@Suppress("MagicNumber") // The schema versions a migration goes between.
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `products` ADD COLUMN `discontinued` INTEGER NOT NULL DEFAULT 0")
+    }
+}

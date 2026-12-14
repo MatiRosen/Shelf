@@ -22,6 +22,7 @@ fun ProductEntity.toDomain(): Product = Product(
     price = Money(priceUsd, Currency.USD),
     imageUrl = imageUrl,
     rating = Rating(rate = ratingRate, count = ratingCount),
+    isDiscontinued = discontinued,
 )
 
 fun ProductDto.toEntity(): ProductEntity {

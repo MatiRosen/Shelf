@@ -33,17 +33,31 @@ class ProductDaoTest {
     }
 
     @Test
-    fun `replacing removes the products the API no longer returns`() = runTest {
-        dao.replaceAll(listOf(productEntity(1), productEntity(2)))
-        dao.replaceAll(listOf(productEntity(2, title = "Renamed")))
+    fun `a refresh marks the products the API no longer returns as discontinued`() = runTest {
+        dao.storeRefresh(listOf(productEntity(1), productEntity(2)))
+        dao.storeRefresh(listOf(productEntity(2, title = "Renamed")))
 
         dao.observe(1).test { assertNull(awaitItem()) }
-        dao.observe(2).test { assertEquals(productEntity(2, title = "Renamed"), awaitItem()) }
+        dao.observeByIds(listOf(1, 2)).test {
+            assertEquals(
+                listOf(productEntity(1, discontinued = true), productEntity(2, title = "Renamed")),
+                awaitItem().sortedBy { it.id },
+            )
+        }
+    }
+
+    @Test
+    fun `a product the API returns again is back on sale`() = runTest {
+        dao.storeRefresh(listOf(productEntity(1)))
+        dao.storeRefresh(emptyList())
+        dao.storeRefresh(listOf(productEntity(1)))
+
+        dao.observe(1).test { assertEquals(productEntity(1), awaitItem()) }
     }
 
     @Test
     fun `observes one product by id, or null`() = runTest {
-        dao.replaceAll(listOf(productEntity(1)))
+        dao.storeRefresh(listOf(productEntity(1)))
 
         dao.observe(1).test { assertEquals(productEntity(1), awaitItem()) }
         dao.observe(42).test { assertNull(awaitItem()) }
@@ -51,7 +65,7 @@ class ProductDaoTest {
 
     @Test
     fun `prices keep every decimal`() = runTest {
-        dao.replaceAll(listOf(productEntity(1, price = "1782.0860301507535")))
+        dao.storeRefresh(listOf(productEntity(1, price = "1782.0860301507535")))
 
         dao.observe(1).test { assertEquals(BigDecimal("1782.0860301507535"), awaitItem()?.priceUsd) }
     }

@@ -1,7 +1,9 @@
 package com.rosenlabs.shelf.feature.catalog.domain
 
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
@@ -10,7 +12,7 @@ import org.junit.Test
  */
 abstract class ProductRepositoryContract {
 
-    /** A repository whose cache holds [products]. */
+    /** A repository whose cache holds [products], the discontinued ones marked as such. */
     protected abstract suspend fun repositoryWith(vararg products: Product): ProductRepository
 
     private suspend fun ProductRepository.ids(
@@ -109,5 +111,30 @@ abstract class ProductRepositoryContract {
     @Test
     fun `an empty cache has no categories and counts zero`() = runTest {
         assertEquals(CatalogOverview(emptyList(), 0, 0), repositoryWith().overview(CatalogQuery()))
+    }
+
+    @Test
+    fun `discontinued products are not found, counted or listed by category`() = runTest {
+        val repository = repositoryWith(product(1, "Bag"), product(2, "Cap", "jewelery", discontinued = true))
+
+        assertEquals(listOf(1), repository.ids())
+        assertEquals(CatalogOverview(listOf("electronics"), 1, 1), repository.overview(CatalogQuery()))
+    }
+
+    @Test
+    fun `a discontinued product has no detail`() = runTest {
+        val repository = repositoryWith(product(1, discontinued = true))
+
+        assertNull(repository.observeProduct(1).first())
+    }
+
+    @Test
+    fun `products by id include the discontinued ones, marked`() = runTest {
+        val repository = repositoryWith(product(1), product(2, discontinued = true), product(3))
+
+        assertEquals(
+            listOf(1 to false, 2 to true),
+            repository.observeProducts(setOf(1, 2, 42)).first().sortedBy { it.id }.map { it.id to it.isDiscontinued },
+        )
     }
 }
