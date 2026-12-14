@@ -2,10 +2,12 @@ package com.rosenlabs.shelf.feature.cart.presentation
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -15,6 +17,8 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,6 +41,23 @@ import coil3.compose.AsyncImage
 import com.rosenlabs.shelf.R
 
 /** The cart's lines, with a notice on top while some product is no longer sold. */
+/**
+ * The lines with the screen's snackbar at their bottom: "Undo" shows over the list, never over the total or the buy
+ * button.
+ */
+@Composable
+internal fun CartLinesWithSnackbar(
+    content: CartBody.Content,
+    snackbarHostState: SnackbarHostState,
+    onAction: (CartAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier) {
+        CartLines(content, onAction, Modifier.fillMaxSize())
+        SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter).testTag(CartTestTags.SNACKBAR))
+    }
+}
+
 @Composable
 internal fun CartLines(content: CartBody.Content, onAction: (CartAction) -> Unit, modifier: Modifier = Modifier) {
     LazyColumn(

@@ -82,7 +82,12 @@ fun CartScreen(state: CartUiState, onAction: (CartAction) -> Unit, onBack: () ->
                 },
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState, Modifier.testTag(CartTestTags.SNACKBAR)) },
+        // With lines, the snackbar shows over them, above or beside the summary; without, at the screen's bottom.
+        snackbarHost = {
+            if (state.body !is CartBody.Content) {
+                SnackbarHost(snackbarHostState, Modifier.testTag(CartTestTags.SNACKBAR))
+            }
+        },
     ) { padding ->
         val bodyModifier = Modifier.padding(padding).fillMaxSize()
         when (val body = state.body) {
@@ -99,20 +104,25 @@ fun CartScreen(state: CartUiState, onAction: (CartAction) -> Unit, onBack: () ->
                     Text(stringResource(R.string.cart_browse))
                 }
             }
-            is CartBody.Content -> CartContent(body, onAction, bodyModifier)
+            is CartBody.Content -> CartContent(body, snackbarHostState, onAction, bodyModifier)
         }
     }
     if (state.showsClearDialog) ClearCartDialog(onAction)
 }
 
 @Composable
-private fun CartContent(content: CartBody.Content, onAction: (CartAction) -> Unit, modifier: Modifier = Modifier) {
+private fun CartContent(
+    content: CartBody.Content,
+    snackbarHostState: SnackbarHostState,
+    onAction: (CartAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val isWide = currentWindowAdaptiveInfoV2().windowSizeClass.isWidthAtLeastBreakpoint(WIDTH_DP_MEDIUM_LOWER_BOUND)
     if (isWide) {
         BoxWithConstraints(modifier) {
             val panelWidth = min(SUMMARY_PANEL_WIDTH, maxWidth * SUMMARY_PANEL_MAX_SHARE)
             Row(Modifier.fillMaxSize()) {
-                CartLines(content, onAction, Modifier.weight(1f).fillMaxHeight())
+                CartLinesWithSnackbar(content, snackbarHostState, onAction, Modifier.weight(1f).fillMaxHeight())
                 Surface(tonalElevation = 2.dp, modifier = Modifier.width(panelWidth).fillMaxHeight()) {
                     CartSummaryContent(
                         summary = content.summary,
@@ -124,7 +134,7 @@ private fun CartContent(content: CartBody.Content, onAction: (CartAction) -> Uni
         }
     } else {
         Column(modifier) {
-            CartLines(content, onAction, Modifier.weight(1f).fillMaxWidth())
+            CartLinesWithSnackbar(content, snackbarHostState, onAction, Modifier.weight(1f).fillMaxWidth())
             Surface(tonalElevation = 2.dp, shadowElevation = 8.dp, modifier = Modifier.fillMaxWidth()) {
                 CartSummaryContent(content.summary, onAction, Modifier.padding(16.dp))
             }

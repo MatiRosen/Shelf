@@ -25,6 +25,7 @@ import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.rosenlabs.shelf.core.designsystem.theme.ShelfTheme
 import com.rosenlabs.shelf.core.testing.FakeImagesRule
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -136,6 +137,37 @@ class CartScreenTest {
         compose.waitForIdle()
 
         assertEquals(listOf(CartAction.ClearRequested), actions)
+    }
+
+    @Test
+    fun `the undo snackbar leaves the total and Buy free`() = assertSnackbarLeavesTheSummaryFree()
+
+    @Test
+    @Config(qualifiers = RobolectricDeviceQualifiers.MediumTablet)
+    fun `on a tablet the undo snackbar leaves the summary panel free`() = assertSnackbarLeavesTheSummaryFree()
+
+    /** The snackbar shows over the lines, above or beside the summary, so the total stays in sight and Buy works. */
+    private fun assertSnackbarLeavesTheSummaryFree() {
+        show(CartPreviewData.content(Locale.US).copy(message = CartMessage.Deleted("Backpack")))
+
+        val snackbar = compose.onNodeWithTag(CartTestTags.SNACKBAR)
+            .assert(hasAnyDescendant(hasText("Backpack left the cart")))
+            .getUnclippedBoundsInRoot()
+        val summary = compose.onNodeWithTag(CartTestTags.SUMMARY).getUnclippedBoundsInRoot()
+        val overlaps = snackbar.left < summary.right && summary.left < snackbar.right &&
+            snackbar.top < summary.bottom && summary.top < snackbar.bottom
+        assertFalse("the snackbar $snackbar covers the summary $summary", overlaps)
+
+        compose.onNodeWithTag(CartTestTags.CHECKOUT_BUTTON).performClick()
+        compose.waitForIdle()
+        assertTrue("Buy took no tap", CartAction.Checkout in actions)
+    }
+
+    @Test
+    fun `removing the last product still offers undo`() {
+        show(CartPreviewData.empty.copy(message = CartMessage.Deleted("Backpack")))
+
+        compose.onNodeWithTag(CartTestTags.SNACKBAR).assert(hasAnyDescendant(hasText("Backpack left the cart")))
     }
 
     @Test
