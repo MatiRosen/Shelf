@@ -10,14 +10,14 @@
 - supersedes: cart-screen-behavior-and-layout-20261214-025301
 
 ### Decision
-- **Route:** `Cart`, its own type-safe destination, full screen on every size, opened from the cart button in the catalog's top bar. The catalog and the cart switch with no transition.
+- **Route:** `Cart`, its own type-safe destination, full screen on every size, opened from the cart button in the catalog's top bar. The catalog and the cart switch with no transition, also during a back gesture (the predictive transitions are `None` too).
 - **Lines:** photo, title (2 lines), unit price, stepper, subtotal and delete. The stepper's buttons take the surface's color, like the catalog card's. A line does not open the product detail in v1.0.0.
 - **Summary:** it reads top to bottom on every size: "Total (4 units)", the total in pesos, the rate that priced it ("USD 1 = ARS 1,641.00 · Balanz", or "Reference rate: …", no retry) and the buy button. Under 600 dp wide it is fixed under the lines; from 600 dp it is a panel beside them (tablets, phones in landscape, split screen), 360 dp wide or 40% of the window when that is less, so a window just past 600 dp still leaves each line room for its stepper.
-- **Removing:** `−` at one unit takes the product out. Deleting a line (its button, or `−` at one unit) is immediate and offers "Undo" in a long snackbar, which restores the line with its units and its place. "Clear" is a text button in the top bar, hidden when the cart is empty, and asks in a dialog.
+- **Removing:** `−` at one unit takes the product out. Deleting a line (its button, or `−` at one unit) is immediate and offers "Undo" in a long snackbar, which restores the line with its units and its place. The snackbar shows at the bottom of the lines' area, above the summary on a phone and beside the panel on a tablet, so the total and Buy stay in sight and usable; with no lines left it shows at the screen's bottom. "Clear" is a text button in the top bar, hidden when the cart is empty, and asks in a dialog.
 - **Buy** is enabled and says "Buying arrives in the next version". Checkout is v1.1.0.
 - **Empty cart:** a message and "Browse the catalog", which goes back.
 - **Unavailable products** (discontinued in the catalog): the line stays, greyed, with "No longer available", no price and only delete; it is out of the total, and a notice above the lines counts these products.
-- **The top bar's cart button:** its badge counts the units that can be bought. While a product is unavailable, a red warning badge shows on the icon's other corner, and TalkBack reads both in the button's label.
+- **The top bar's cart button:** its badge counts the units that can be bought. While a product is unavailable, a red warning badge shows on the icon's other corner, and TalkBack reads both in the button's label. Past 99 the count reads "99+"; the badges sit outside the icon button, which would clip them.
 - **Adding** shows no snackbar: the badges change, and a live region reads the new count ("2 in the cart"). The stepper's buttons name the product ("Remove one unit of Backpack").
 
 ### Reason
@@ -25,16 +25,18 @@ A fixed 360 dp panel left the lines' text column (window − 560) dp wide, and t
 
 The summary first put the total beside its label and moved it under the label when the panel was narrow, so it showed in two places; on a tablet the units' label was squeezed to 8 px. The user asked for a redesign after trying the app. `CartScreenTest` checks the total sits under its label on a phone and on a tablet.
 
-Navigation Compose cross-fades destinations for 700 ms by default, so the cart and the catalog showed over each other; the user asked to remove it. `ShelfAppTest` checks the catalog is back, and the cart gone, within 160 ms of tapping back.
+Navigation Compose cross-fades destinations for 700 ms by default, so the cart and the catalog showed over each other; the user asked to remove it. A back gesture still shrank the cart, through NavHost's separate predictive transitions (see the navigation knowledge note). `ShelfAppTest` checks the catalog is back within 160 ms of tapping back, and the cart keeps its full size halfway through a gesture.
+
+The undo snackbar first sat over the summary for its ten seconds, hiding the total and blocking Buy; the user asked for a fix. `CartScreenTest` checks it covers no part of the summary on a phone and a tablet, and Buy takes a tap meanwhile.
 
 The design session put the warning next to the count, in one badge. At the end of the top bar that badge grew past the screen's edge (seen in the screenshots), so the warning got its own badge. `CartControlsTest` checks both stay on a Pixel 7's screen with "99+" and a warning.
 
 ### Decided by
-The user, on 2026-12-13, in the cart's design session and the plan's review, accepting Claude's recommendations; and on 2026-12-14, after trying the app, the stacked summary and no transition. The warning's own badge was Claude's fix after the screenshots.
+The user, on 2026-12-13, in the cart's design session and the plan's review, accepting Claude's recommendations; and on 2026-12-14, after trying the app, the stacked summary, no transition and the snackbar off the summary. The warning's own badge was Claude's fix after the screenshots.
 
 ### Files
 - app/src/main/kotlin/com/rosenlabs/shelf/feature/cart/presentation/CartScreen.kt
 - app/src/main/kotlin/com/rosenlabs/shelf/feature/cart/presentation/CartLines.kt
 - app/src/main/kotlin/com/rosenlabs/shelf/feature/cart/presentation/CartViewModel.kt
-- app/src/main/kotlin/com/rosenlabs/shelf/feature/cart/presentation/CartControls.kt
+- app/src/main/kotlin/com/rosenlabs/shelf/feature/cart/presentation/CartButton.kt
 - app/src/main/kotlin/com/rosenlabs/shelf/ShelfNavHost.kt
