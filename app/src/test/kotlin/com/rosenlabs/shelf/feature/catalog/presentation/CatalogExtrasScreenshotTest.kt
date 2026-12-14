@@ -44,6 +44,7 @@ class CatalogExtrasScreenshotTest {
                     detailState = ProductDetailUiState.Loading,
                     onAction = {},
                     onShowProduct = {},
+                    cartSlots = cartSlotsSample(),
                 )
             }
         }
@@ -54,7 +55,14 @@ class CatalogExtrasScreenshotTest {
     @Config(qualifiers = "+land")
     fun detailInLandscapePutsThePhotoBesideTheText() {
         compose.setContent {
-            ShelfTheme { ProductDetailScreen(CatalogPreviewData.detail(theme.locale), showBack = true, onBack = {}) }
+            ShelfTheme {
+                ProductDetailScreen(
+                    state = CatalogPreviewData.detail(theme.locale),
+                    showBack = true,
+                    onBack = {},
+                    cartControl = cartSlotsSample(quantities = emptyMap()).detailControl,
+                )
+            }
         }
         compose.captureScreen("product_detail_phone_landscape_${theme.suffix}")
     }
@@ -69,6 +77,7 @@ class CatalogExtrasScreenshotTest {
                     products = staticPages(CatalogPreviewData.items(theme.locale)),
                     onAction = {},
                     onProductClick = {},
+                    cartSlots = cartSlotsSample(),
                 )
             }
         }
@@ -79,8 +88,31 @@ class CatalogExtrasScreenshotTest {
     fun productDetailAtDoubleFontSize() {
         RuntimeEnvironment.setFontScale(2f)
         compose.setContent {
-            ShelfTheme { ProductDetailScreen(CatalogPreviewData.detail(theme.locale), showBack = true, onBack = {}) }
+            ShelfTheme {
+                ProductDetailScreen(
+                    state = CatalogPreviewData.detail(theme.locale),
+                    showBack = true,
+                    onBack = {},
+                    cartControl = cartSlotsSample(quantities = emptyMap()).detailControl,
+                )
+            }
         }
         compose.captureScreen("product_detail_phone_font_200_${theme.suffix}")
+    }
+
+    @Test
+    fun catalogWarnsAboutAnUnavailableProductInTheCart() {
+        compose.setContent {
+            ShelfTheme {
+                CatalogScreen(
+                    state = CatalogPreviewData.products(theme.locale),
+                    products = staticPages(CatalogPreviewData.items(theme.locale)),
+                    onAction = {},
+                    onProductClick = {},
+                    cartSlots = cartSlotsSample(unavailableCount = 1),
+                )
+            }
+        }
+        compose.captureScreen("catalog_cart_warning_phone_${theme.suffix}")
     }
 }

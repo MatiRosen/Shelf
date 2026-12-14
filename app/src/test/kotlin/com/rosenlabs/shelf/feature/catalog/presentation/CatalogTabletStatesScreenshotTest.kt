@@ -40,6 +40,7 @@ class CatalogTabletStatesScreenshotTest(private val sample: CatalogStateSample) 
                     detailState = ProductDetailUiState.Loading,
                     onAction = {},
                     onShowProduct = {},
+                    cartSlots = cartSlotsSample(quantities = emptyMap()),
                 )
             }
         }
