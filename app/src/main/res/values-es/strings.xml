@@ -78,11 +78,10 @@
     <string name="cart_write_failed">No se pudo actualizar el carrito</string>
     <string name="cart_checkout">Comprar</string>
     <string name="cart_checkout_soon">La compra llega en la próxima versión</string>
-    <string name="cart_total">Total</string>
-    <plurals name="cart_units">
-        <item quantity="one">%d unidad</item>
-        <item quantity="many">%d unidades</item>
-        <item quantity="other">%d unidades</item>
+    <plurals name="cart_total_units">
+        <item quantity="one">Total (%d unidad)</item>
+        <item quantity="many">Total (%d unidades)</item>
+        <item quantity="other">Total (%d unidades)</item>
     </plurals>
     <string name="cart_unit_price">%1$s c/u</string>
     <string name="cart_rate_live">US$ 1 = %1$s · %2$s</string>

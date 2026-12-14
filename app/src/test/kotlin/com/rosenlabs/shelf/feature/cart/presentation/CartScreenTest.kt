@@ -190,6 +190,24 @@ class CartScreenTest {
     }
 
     @Test
+    fun `on a phone the total sits under its label`() = assertTotalUnderItsLabel()
+
+    @Test
+    @Config(qualifiers = RobolectricDeviceQualifiers.MediumTablet)
+    fun `on a tablet the total sits under its label too`() = assertTotalUnderItsLabel()
+
+    /** The summary reads the same on every size: the label, then the total under it, both from the start edge. */
+    private fun assertTotalUnderItsLabel() {
+        show(CartPreviewData.content(Locale.US))
+
+        val label = compose.onNodeWithTag(CartTestTags.UNITS).assertTextEquals("Total (4 units)")
+            .getUnclippedBoundsInRoot()
+        val total = compose.onNodeWithTag(CartTestTags.TOTAL).getUnclippedBoundsInRoot()
+        assertTrue("the total is not under its label", total.top >= label.bottom)
+        assertEquals(label.left, total.left)
+    }
+
+    @Test
     @Config(qualifiers = "w600dp-h800dp")
     @GraphicsMode(GraphicsMode.Mode.NATIVE) // Measures the text with the real font, as a phone does.
     fun `at the narrowest window with a side panel, the steppers and the total keep their room`() {

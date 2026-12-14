@@ -1,9 +1,7 @@
 package com.rosenlabs.shelf.feature.cart.presentation
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,7 +31,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -140,43 +137,37 @@ private val SUMMARY_PANEL_WIDTH = 360.dp
 /** The share of the window the summary panel takes at most: at 600 dp it leaves the lines 360 dp. */
 private const val SUMMARY_PANEL_MAX_SHARE = 0.4f
 
-/** Units, total, the rate that priced them and the buy button. In a narrow panel the total goes under its label. */
+/**
+ * The total and how to pay it, stacked the same way on every size: "Total (4 units)", the amount under it, the rate
+ * that priced it, and the buy button. Nothing moves when the panel narrows or the text grows.
+ */
 @Composable
 private fun CartSummaryContent(summary: CartSummary, onAction: (CartAction) -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier.testTag(CartTestTags.SUMMARY), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            itemVerticalAlignment = Alignment.Bottom,
-        ) {
-            Column(Modifier.padding(end = 16.dp)) {
-                Text(stringResource(R.string.cart_total), style = MaterialTheme.typography.titleMedium)
-                Text(
-                    text = pluralStringResource(R.plurals.cart_units, summary.units, summary.units),
-                    modifier = Modifier.testTag(CartTestTags.UNITS),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Text(
-                text = summary.totalText,
-                modifier = Modifier.testTag(CartTestTags.TOTAL),
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.primary,
-            )
-        }
+    Column(modifier.testTag(CartTestTags.SUMMARY)) {
+        Text(
+            text = pluralStringResource(R.plurals.cart_total_units, summary.units, summary.units),
+            modifier = Modifier.testTag(CartTestTags.UNITS),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = summary.totalText,
+            modifier = Modifier.padding(top = 4.dp).testTag(CartTestTags.TOTAL),
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.primary,
+        )
         Text(
             text = when (val rate = summary.rate) {
                 is CartRateLine.Live -> stringResource(R.string.cart_rate_live, rate.rateText, rate.provider)
                 is CartRateLine.Reference -> stringResource(R.string.cart_rate_reference, rate.rateText)
             },
-            modifier = Modifier.testTag(CartTestTags.RATE),
+            modifier = Modifier.padding(top = 4.dp).testTag(CartTestTags.RATE),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Button(
             onClick = { onAction(CartAction.Checkout) },
-            modifier = Modifier.fillMaxWidth().testTag(CartTestTags.CHECKOUT_BUTTON),
+            modifier = Modifier.padding(top = 16.dp).fillMaxWidth().testTag(CartTestTags.CHECKOUT_BUTTON),
         ) {
             Text(stringResource(R.string.cart_checkout))
         }
