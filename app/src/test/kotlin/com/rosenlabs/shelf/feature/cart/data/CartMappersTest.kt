@@ -1,6 +1,7 @@
 package com.rosenlabs.shelf.feature.cart.data
 
-import com.rosenlabs.shelf.feature.cart.domain.CartItem
+import com.rosenlabs.shelf.feature.cart.data.local.CartItemEntity
+import com.rosenlabs.shelf.feature.cart.domain.model.CartItem
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import kotlin.time.Instant

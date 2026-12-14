@@ -7,11 +7,11 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
-import com.rosenlabs.shelf.feature.cart.presentation.CardCartControlRoute
 import com.rosenlabs.shelf.feature.cart.presentation.Cart
-import com.rosenlabs.shelf.feature.cart.presentation.CartButtonRoute
-import com.rosenlabs.shelf.feature.cart.presentation.ProductCartControlRoute
 import com.rosenlabs.shelf.feature.cart.presentation.cartDestination
+import com.rosenlabs.shelf.feature.cart.presentation.controls.CardCartControlRoute
+import com.rosenlabs.shelf.feature.cart.presentation.controls.CartButtonRoute
+import com.rosenlabs.shelf.feature.cart.presentation.controls.ProductCartControlRoute
 import com.rosenlabs.shelf.feature.catalog.presentation.Catalog
 import com.rosenlabs.shelf.feature.catalog.presentation.CatalogCartSlots
 import com.rosenlabs.shelf.feature.catalog.presentation.catalogDestination

@@ -1,9 +1,9 @@
 package com.rosenlabs.shelf.feature.catalog.presentation
 
-import com.rosenlabs.shelf.feature.cart.presentation.CardCartControl
-import com.rosenlabs.shelf.feature.cart.presentation.CartButton
-import com.rosenlabs.shelf.feature.cart.presentation.ProductCartControl
-import com.rosenlabs.shelf.feature.cart.presentation.ProductInCart
+import com.rosenlabs.shelf.feature.cart.presentation.controls.CardCartControl
+import com.rosenlabs.shelf.feature.cart.presentation.controls.CartButton
+import com.rosenlabs.shelf.feature.cart.presentation.controls.ProductCartControl
+import com.rosenlabs.shelf.feature.cart.presentation.controls.ProductInCart
 
 /**
  * The cart's controls as the app shell puts them in the catalog, with fixed counts, so the catalog's screenshots show

@@ -1,6 +1,7 @@
 package com.rosenlabs.shelf.feature.cart.data
 
-import com.rosenlabs.shelf.feature.cart.domain.CartItem
+import com.rosenlabs.shelf.feature.cart.data.local.CartItemEntity
+import com.rosenlabs.shelf.feature.cart.domain.model.CartItem
 
 /*
  * Mappers between the cart's entity and its domain model.

@@ -5,6 +5,7 @@ package com.rosenlabs.shelf.feature.catalog.presentation
 
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import com.rosenlabs.shelf.feature.catalog.presentation.list.CatalogRoute
 import kotlinx.serialization.Serializable
 
 /** The catalog destination: the product list, with the detail beside it on wide windows. */

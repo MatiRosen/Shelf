@@ -3,9 +3,11 @@ package com.rosenlabs.shelf.feature.catalog.data
 import com.rosenlabs.shelf.core.domain.Currency
 import com.rosenlabs.shelf.core.domain.Money
 import com.rosenlabs.shelf.core.network.toExactDecimal
-import com.rosenlabs.shelf.feature.catalog.domain.Product
-import com.rosenlabs.shelf.feature.catalog.domain.Rating
-import com.rosenlabs.shelf.feature.catalog.domain.toSearchKey
+import com.rosenlabs.shelf.feature.catalog.data.local.ProductEntity
+import com.rosenlabs.shelf.feature.catalog.data.remote.ProductDto
+import com.rosenlabs.shelf.feature.catalog.domain.model.Product
+import com.rosenlabs.shelf.feature.catalog.domain.model.Rating
+import com.rosenlabs.shelf.feature.catalog.domain.model.toSearchKey
 import java.math.BigDecimal
 import java.math.RoundingMode
 

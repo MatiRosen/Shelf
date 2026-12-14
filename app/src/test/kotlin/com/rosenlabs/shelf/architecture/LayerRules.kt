@@ -15,6 +15,15 @@ object LayerRules {
     private val corePackage = Regex("""^com\.rosenlabs\.shelf\.core(\..+)?$""")
     private val featureLayerPackage =
         Regex("""^com\.rosenlabs\.shelf\.feature\.([a-z0-9]+)\.(data|domain|presentation|di)(\..+)?$""")
+
+    /**
+     * The packages a feature's files go in: `data` with `remote` and `local`, the three parts of `domain`, one package
+     * per screen in `presentation` beside what its screens share, and `di`.
+     */
+    private val featureLayout = Regex(
+        """^com\.rosenlabs\.shelf\.feature\.[a-z0-9]+\.""" +
+            """(data(\.(remote|local))?|domain\.(model|repository|usecase)|presentation(\.[a-z0-9]+)?|di)$""",
+    )
     private val featureImport = Regex("""^com\.rosenlabs\.shelf\.feature\.([a-z0-9]+)\.(\w+)\..+$""")
 
     private val layersPrivateToAFeature = setOf("data", "presentation", "di")
@@ -34,10 +43,11 @@ object LayerRules {
 
     /** Why a file cannot be in [packageName], or null when it can. */
     fun packageViolation(packageName: String): String? =
-        if (packageName == ROOT || corePackage.matches(packageName) || featureLayerPackage.matches(packageName)) {
+        if (packageName == ROOT || corePackage.matches(packageName) || featureLayout.matches(packageName)) {
             null
         } else {
-            "package '$packageName' is outside core and feature.<name>.{data,domain,presentation,di}"
+            "package '$packageName' is outside core and the feature layout: " +
+                "data[.remote|.local], domain.{model,repository,usecase}, presentation[.<screen>], di"
         }
 
     /**

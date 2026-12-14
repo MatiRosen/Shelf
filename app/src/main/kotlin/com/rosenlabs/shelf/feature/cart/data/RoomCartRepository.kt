@@ -3,8 +3,9 @@ package com.rosenlabs.shelf.feature.cart.data
 import android.database.sqlite.SQLiteException
 import com.rosenlabs.shelf.core.domain.DataError
 import com.rosenlabs.shelf.core.domain.DataResult
-import com.rosenlabs.shelf.feature.cart.domain.CartItem
-import com.rosenlabs.shelf.feature.cart.domain.CartRepository
+import com.rosenlabs.shelf.feature.cart.data.local.CartDatabase
+import com.rosenlabs.shelf.feature.cart.domain.model.CartItem
+import com.rosenlabs.shelf.feature.cart.domain.repository.CartRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject

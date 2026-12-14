@@ -1,13 +1,13 @@
 package com.rosenlabs.shelf.feature.exchangerate.di
 
 import com.rosenlabs.shelf.core.network.buildRetrofit
-import com.rosenlabs.shelf.feature.exchangerate.data.BundledReferenceRateProvider
-import com.rosenlabs.shelf.feature.exchangerate.data.ComparaDolarApi
-import com.rosenlabs.shelf.feature.exchangerate.data.ExchangeRateDao
-import com.rosenlabs.shelf.feature.exchangerate.data.ExchangeRateDatabase
 import com.rosenlabs.shelf.feature.exchangerate.data.OfflineFirstExchangeRateRepository
-import com.rosenlabs.shelf.feature.exchangerate.domain.ExchangeRateRepository
-import com.rosenlabs.shelf.feature.exchangerate.domain.ReferenceRateProvider
+import com.rosenlabs.shelf.feature.exchangerate.data.local.BundledReferenceRateProvider
+import com.rosenlabs.shelf.feature.exchangerate.data.local.ExchangeRateDao
+import com.rosenlabs.shelf.feature.exchangerate.data.local.ExchangeRateDatabase
+import com.rosenlabs.shelf.feature.exchangerate.data.remote.ComparaDolarApi
+import com.rosenlabs.shelf.feature.exchangerate.domain.repository.ExchangeRateRepository
+import com.rosenlabs.shelf.feature.exchangerate.domain.repository.ReferenceRateProvider
 import dagger.Binds
 import dagger.Lazy
 import dagger.Module

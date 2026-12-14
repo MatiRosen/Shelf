@@ -1,11 +1,11 @@
 package com.rosenlabs.shelf.feature.catalog.di
 
 import com.rosenlabs.shelf.core.network.buildRetrofit
-import com.rosenlabs.shelf.feature.catalog.data.FakeStoreApi
 import com.rosenlabs.shelf.feature.catalog.data.OfflineFirstProductRepository
-import com.rosenlabs.shelf.feature.catalog.domain.ProductRepository
-import com.rosenlabs.shelf.feature.catalog.presentation.ClockMinuteTicker
-import com.rosenlabs.shelf.feature.catalog.presentation.MinuteTicker
+import com.rosenlabs.shelf.feature.catalog.data.remote.FakeStoreApi
+import com.rosenlabs.shelf.feature.catalog.domain.repository.ProductRepository
+import com.rosenlabs.shelf.feature.catalog.presentation.list.ClockMinuteTicker
+import com.rosenlabs.shelf.feature.catalog.presentation.list.MinuteTicker
 import dagger.Binds
 import dagger.Lazy
 import dagger.Module

@@ -6,6 +6,7 @@ package com.rosenlabs.shelf.feature.cart.presentation
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import com.rosenlabs.shelf.feature.cart.presentation.screen.CartRoute
 import kotlinx.serialization.Serializable
 
 /** The cart destination, full screen on every window size. */

@@ -2,9 +2,9 @@ package com.rosenlabs.shelf
 
 import android.content.Context
 import androidx.room.Room
-import com.rosenlabs.shelf.feature.cart.data.CartDatabase
-import com.rosenlabs.shelf.feature.catalog.data.CatalogDatabase
-import com.rosenlabs.shelf.feature.exchangerate.data.ExchangeRateDatabase
+import com.rosenlabs.shelf.feature.cart.data.local.CartDatabase
+import com.rosenlabs.shelf.feature.catalog.data.local.CatalogDatabase
+import com.rosenlabs.shelf.feature.exchangerate.data.local.ExchangeRateDatabase
 import dagger.Binds
 import dagger.Module
 import dagger.Provides

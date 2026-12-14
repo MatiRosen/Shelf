@@ -4,6 +4,9 @@ import android.database.sqlite.SQLiteFullException
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rosenlabs.shelf.core.domain.DataError
 import com.rosenlabs.shelf.core.domain.DataResult
+import com.rosenlabs.shelf.feature.cart.data.local.CartDao
+import com.rosenlabs.shelf.feature.cart.data.local.CartDatabase
+import com.rosenlabs.shelf.feature.cart.data.local.FailingCartDao
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test

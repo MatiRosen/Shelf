@@ -2,8 +2,9 @@ package com.rosenlabs.shelf.feature.catalog.data
 
 import com.rosenlabs.shelf.core.domain.Currency
 import com.rosenlabs.shelf.core.domain.Money
-import com.rosenlabs.shelf.feature.catalog.domain.Product
-import com.rosenlabs.shelf.feature.catalog.domain.Rating
+import com.rosenlabs.shelf.feature.catalog.data.local.ProductEntity
+import com.rosenlabs.shelf.feature.catalog.domain.model.Product
+import com.rosenlabs.shelf.feature.catalog.domain.model.Rating
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.math.BigDecimal

@@ -11,8 +11,16 @@ import com.rosenlabs.shelf.core.domain.Currency
 import com.rosenlabs.shelf.core.domain.DataError
 import com.rosenlabs.shelf.core.domain.Money
 import com.rosenlabs.shelf.core.format.PriceFormatter
-import java.math.BigDecimal
+import com.rosenlabs.shelf.feature.catalog.presentation.detail.ProductDetail
+import com.rosenlabs.shelf.feature.catalog.presentation.detail.ProductDetailUiState
+import com.rosenlabs.shelf.feature.catalog.presentation.list.Age
+import com.rosenlabs.shelf.feature.catalog.presentation.list.CatalogBody
+import com.rosenlabs.shelf.feature.catalog.presentation.list.CatalogUiState
+import com.rosenlabs.shelf.feature.catalog.presentation.list.CategoryChip
+import com.rosenlabs.shelf.feature.catalog.presentation.list.ProductItem
+import com.rosenlabs.shelf.feature.catalog.presentation.list.RateLine
 import kotlinx.coroutines.flow.MutableStateFlow
+import java.math.BigDecimal
 import java.util.Locale
 
 /** Sample states with real FakeStore products at the rate of 2026-12-13 (Balanz, ARS 1641). */

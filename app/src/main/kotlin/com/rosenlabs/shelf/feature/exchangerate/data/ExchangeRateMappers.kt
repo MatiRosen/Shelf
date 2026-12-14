@@ -1,8 +1,10 @@
 package com.rosenlabs.shelf.feature.exchangerate.data
 
 import com.rosenlabs.shelf.core.network.toExactDecimal
-import com.rosenlabs.shelf.feature.exchangerate.domain.DollarQuote
-import com.rosenlabs.shelf.feature.exchangerate.domain.ExchangeRate
+import com.rosenlabs.shelf.feature.exchangerate.data.local.ExchangeRateEntity
+import com.rosenlabs.shelf.feature.exchangerate.data.remote.DollarQuoteDto
+import com.rosenlabs.shelf.feature.exchangerate.domain.model.DollarQuote
+import com.rosenlabs.shelf.feature.exchangerate.domain.model.ExchangeRate
 import kotlin.time.Instant
 
 /*

@@ -5,19 +5,19 @@ import androidx.room.InvalidationTracker
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import com.rosenlabs.shelf.core.database.DatabaseConverters
-import com.rosenlabs.shelf.feature.cart.data.CartDao
-import com.rosenlabs.shelf.feature.cart.data.CartDatabase
-import com.rosenlabs.shelf.feature.cart.data.CartItemEntity
-import com.rosenlabs.shelf.feature.cart.data.MIGRATION_3_4
-import com.rosenlabs.shelf.feature.catalog.data.CatalogDatabase
-import com.rosenlabs.shelf.feature.catalog.data.MIGRATION_1_2
-import com.rosenlabs.shelf.feature.catalog.data.MIGRATION_2_3
-import com.rosenlabs.shelf.feature.catalog.data.ProductDao
-import com.rosenlabs.shelf.feature.catalog.data.ProductEntity
-import com.rosenlabs.shelf.feature.catalog.data.ProductSearchDao
-import com.rosenlabs.shelf.feature.exchangerate.data.ExchangeRateDao
-import com.rosenlabs.shelf.feature.exchangerate.data.ExchangeRateDatabase
-import com.rosenlabs.shelf.feature.exchangerate.data.ExchangeRateEntity
+import com.rosenlabs.shelf.feature.cart.data.local.CartDao
+import com.rosenlabs.shelf.feature.cart.data.local.CartDatabase
+import com.rosenlabs.shelf.feature.cart.data.local.CartItemEntity
+import com.rosenlabs.shelf.feature.cart.data.local.MIGRATION_3_4
+import com.rosenlabs.shelf.feature.catalog.data.local.CatalogDatabase
+import com.rosenlabs.shelf.feature.catalog.data.local.MIGRATION_1_2
+import com.rosenlabs.shelf.feature.catalog.data.local.MIGRATION_2_3
+import com.rosenlabs.shelf.feature.catalog.data.local.ProductDao
+import com.rosenlabs.shelf.feature.catalog.data.local.ProductEntity
+import com.rosenlabs.shelf.feature.catalog.data.local.ProductSearchDao
+import com.rosenlabs.shelf.feature.exchangerate.data.local.ExchangeRateDao
+import com.rosenlabs.shelf.feature.exchangerate.data.local.ExchangeRateDatabase
+import com.rosenlabs.shelf.feature.exchangerate.data.local.ExchangeRateEntity
 
 /**
  * The app's one Room database. It lives in the app shell because it lists every feature's entities, and `core` must

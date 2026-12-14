@@ -10,7 +10,7 @@ class ArchitectureTest {
     private val files = Konsist.scopeFromProduction().files
 
     @Test
-    fun `every file is in the app package, core or a feature layer`() {
+    fun `every file is in the app package, core or the feature layout`() {
         val violations = files.mapNotNull { file ->
             LayerRules.packageViolation(file.packagee?.name.orEmpty())?.let { "${file.name}.kt: $it" }
         }
@@ -42,16 +42,27 @@ class ArchitectureTest {
     }
 
     @Test
-    fun `classes follow the naming rules`() {
-        val violations = Konsist.scopeFromProduction().classes().flatMap { declaration ->
+    fun `classes and interfaces follow the naming rules`() {
+        val scope = Konsist.scopeFromProduction()
+        val classes = scope.classes().map { declaration ->
             val publicFunctions = declaration.functions(includeNested = false).filter { it.hasPublicOrDefaultModifier }
-            val facts = NamingRules.ClassFacts(
+            NamingRules.ClassFacts(
                 packageName = declaration.packagee?.name.orEmpty(),
                 name = declaration.name,
                 publicFunctions = publicFunctions.map { it.name },
                 hasOperatorInvoke = publicFunctions.any { it.name == "invoke" && it.hasOperatorModifier },
             )
-            NamingRules.violations(facts).map { "${declaration.name}: $it" }
+        }
+        val interfaces = scope.interfaces().map { declaration ->
+            NamingRules.ClassFacts(
+                packageName = declaration.packagee?.name.orEmpty(),
+                name = declaration.name,
+                publicFunctions = declaration.functions(includeNested = false).map { it.name },
+                hasOperatorInvoke = false,
+            )
+        }
+        val violations = (classes + interfaces).flatMap { facts ->
+            NamingRules.violations(facts).map { "${facts.name}: $it" }
         }
 
         assertEquals(emptyList<String>(), violations)

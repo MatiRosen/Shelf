@@ -4,9 +4,11 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rosenlabs.shelf.ShelfDatabase
-import com.rosenlabs.shelf.feature.catalog.domain.Product
-import com.rosenlabs.shelf.feature.catalog.domain.ProductRepository
-import com.rosenlabs.shelf.feature.catalog.domain.ProductRepositoryContract
+import com.rosenlabs.shelf.feature.catalog.data.remote.InMemoryFakeStoreApi
+import com.rosenlabs.shelf.feature.catalog.data.remote.ProductDto
+import com.rosenlabs.shelf.feature.catalog.domain.model.Product
+import com.rosenlabs.shelf.feature.catalog.domain.repository.ProductRepository
+import com.rosenlabs.shelf.feature.catalog.domain.repository.ProductRepositoryContract
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.After
 import org.junit.Before

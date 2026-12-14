@@ -8,6 +8,9 @@ import com.rosenlabs.shelf.core.designsystem.theme.ShelfTheme
 import com.rosenlabs.shelf.core.testing.FakeImagesRule
 import com.rosenlabs.shelf.core.testing.ScreenshotTheme
 import com.rosenlabs.shelf.core.testing.captureScreen
+import com.rosenlabs.shelf.feature.catalog.presentation.detail.ProductDetailScreen
+import com.rosenlabs.shelf.feature.catalog.presentation.detail.ProductDetailUiState
+import com.rosenlabs.shelf.feature.catalog.presentation.list.CatalogScreen
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test

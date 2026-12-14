@@ -1,6 +1,7 @@
 package com.rosenlabs.shelf.feature.exchangerate.data
 
-import com.rosenlabs.shelf.feature.exchangerate.domain.DollarQuote
+import com.rosenlabs.shelf.feature.exchangerate.data.remote.DollarQuoteDto
+import com.rosenlabs.shelf.feature.exchangerate.domain.model.DollarQuote
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
