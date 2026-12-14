@@ -1,6 +1,6 @@
 package com.rosenlabs.shelf.feature.catalog.presentation
 
-import com.rosenlabs.shelf.feature.cart.presentation.AddToCartButton
+import com.rosenlabs.shelf.feature.cart.presentation.CardCartControl
 import com.rosenlabs.shelf.feature.cart.presentation.CartButton
 import com.rosenlabs.shelf.feature.cart.presentation.ProductCartControl
 import com.rosenlabs.shelf.feature.cart.presentation.ProductInCart
@@ -12,7 +12,7 @@ import com.rosenlabs.shelf.feature.cart.presentation.ProductInCart
  */
 fun cartSlotsSample(quantities: Map<Int, Int> = mapOf(1 to 2), unavailableCount: Int = 0) = CatalogCartSlots(
     topBarAction = { CartButton(quantities.values.sum(), unavailableCount, onClick = {}) },
-    cardControl = { id -> AddToCartButton(id, inCart(id, quantities), onAdd = {}) },
+    cardControl = { id -> CardCartControl(id, inCart(id, quantities), onAdd = {}, onRemoveOne = {}) },
     detailControl = { id -> ProductCartControl(id, inCart(id, quantities), onAdd = {}, onRemoveOne = {}) },
 )
 

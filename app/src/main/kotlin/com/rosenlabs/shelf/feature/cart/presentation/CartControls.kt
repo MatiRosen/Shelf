@@ -1,8 +1,12 @@
 package com.rosenlabs.shelf.feature.cart.presentation
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -10,9 +14,13 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonColors
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,7 +35,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -93,35 +100,58 @@ fun CartButton(units: Int, unavailableCount: Int, onClick: () -> Unit, modifier:
 private val WARNING_OFFSET = 10.dp
 
 /**
- * The product card's button: adds one unit. Its tonal container keeps it visible over the card's photo. Its badge says
- * how many are in the cart, and TalkBack hears the new count when it changes. Disabled at the most a cart takes.
+ * The product card's control, as wide as the card under its price: "Add" while the product is not in the cart, then a
+ * `− 2 +` stepper of the same height, so the card keeps its size. The short label fits the narrowest card; TalkBack
+ * hears "Add to cart". Its buttons take the surface's color, like [stepperOnCardColors].
  */
 @Composable
-fun AddToCartButton(productId: Int, inCart: ProductInCart, onAdd: () -> Unit, modifier: Modifier = Modifier) {
-    val label = stringResource(R.string.cart_add)
-    val count = pluralStringResource(R.plurals.cart_in_cart, inCart.quantity, inCart.quantity)
-    FilledTonalIconButton(
-        onClick = onAdd,
-        enabled = inCart.canAddOne,
-        modifier = modifier.testTag(CartControlsTestTags.addButton(productId)).semantics {
-            contentDescription = label
-            if (inCart.quantity > 0) {
-                stateDescription = count
-                liveRegion = LiveRegionMode.Polite
-            }
-        },
-    ) {
-        BadgedBox(
-            badge = {
-                if (inCart.quantity > 0) {
-                    Badge(containerColor = MaterialTheme.colorScheme.primary) { BadgeCount(inCart.quantity) }
-                }
-            },
+fun CardCartControl(
+    productId: Int,
+    inCart: ProductInCart,
+    onAdd: () -> Unit,
+    onRemoveOne: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (inCart.quantity == 0) {
+        val label = stringResource(R.string.cart_add)
+        FilledTonalButton(
+            onClick = onAdd,
+            modifier = modifier
+                .fillMaxWidth()
+                .testTag(CartControlsTestTags.addButton(productId))
+                .semantics { contentDescription = label },
+            colors = ButtonDefaults.filledTonalButtonColors(containerColor = MaterialTheme.colorScheme.surface),
+            contentPadding = PaddingValues(horizontal = 12.dp),
         ) {
-            Icon(painterResource(R.drawable.ic_add_shopping_cart), contentDescription = null)
+            Icon(
+                painter = painterResource(R.drawable.ic_add_shopping_cart),
+                contentDescription = null,
+                modifier = Modifier.size(ButtonDefaults.IconSize),
+            )
+            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+            Text(stringResource(R.string.cart_add_short))
         }
+    } else {
+        QuantityStepper(
+            tags = CartControlsTestTags.cardStepper(productId),
+            title = inCart.title,
+            quantity = inCart.quantity,
+            canAddOne = inCart.canAddOne,
+            onAddOne = onAdd,
+            onRemoveOne = onRemoveOne,
+            modifier = modifier.fillMaxWidth(),
+            buttonColors = stepperOnCardColors(),
+        )
     }
 }
+
+/**
+ * A stepper's buttons on a card: the surface's color stands out on any card, selected or not, where the tonal default
+ * fades into it.
+ */
+@Composable
+fun stepperOnCardColors(): IconButtonColors =
+    IconButtonDefaults.filledTonalIconButtonColors(containerColor = MaterialTheme.colorScheme.surface)
 
 /** A badge's number. TalkBack skips it: the button's label or state already says it. */
 @Composable
@@ -148,29 +178,40 @@ fun ProductCartControl(
             Text(stringResource(R.string.cart_add))
         }
     } else {
-        QuantityStepper(productId, inCart.title, inCart.quantity, inCart.canAddOne, onAdd, onRemoveOne, modifier)
+        QuantityStepper(
+            tags = CartControlsTestTags.stepper(productId),
+            title = inCart.title,
+            quantity = inCart.quantity,
+            canAddOne = inCart.canAddOne,
+            onAddOne = onAdd,
+            onRemoveOne = onRemoveOne,
+            modifier = modifier,
+        )
     }
 }
 
 /**
  * `− 2 +`: takes one unit out or adds one. The last unit out takes the product out of the cart. TalkBack hears the new
- * count, and each button names the product, because a cart holds many.
+ * count, and each button names the product, because a cart holds many. Given more width than it needs, the buttons go
+ * to its ends.
  */
 @Composable
 fun QuantityStepper(
-    productId: Int,
+    tags: CartControlsTestTags.StepperTags,
     title: String,
     quantity: Int,
     canAddOne: Boolean,
     onAddOne: () -> Unit,
     onRemoveOne: () -> Unit,
     modifier: Modifier = Modifier,
+    buttonColors: IconButtonColors = IconButtonDefaults.filledTonalIconButtonColors(),
 ) {
     val count = pluralStringResource(R.plurals.cart_in_cart, quantity, quantity)
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier, horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         FilledTonalIconButton(
             onClick = onRemoveOne,
-            modifier = Modifier.testTag(CartControlsTestTags.removeOne(productId)),
+            modifier = Modifier.testTag(tags.removeOne),
+            colors = buttonColors,
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_remove),
@@ -181,7 +222,7 @@ fun QuantityStepper(
             text = quantity.toString(),
             modifier = Modifier
                 .widthIn(min = 40.dp)
-                .testTag(CartControlsTestTags.quantity(productId))
+                .testTag(tags.quantity)
                 .semantics {
                     contentDescription = count
                     liveRegion = LiveRegionMode.Polite
@@ -192,7 +233,8 @@ fun QuantityStepper(
         FilledTonalIconButton(
             onClick = onAddOne,
             enabled = canAddOne,
-            modifier = Modifier.testTag(CartControlsTestTags.addOne(productId)),
+            modifier = Modifier.testTag(tags.addOne),
+            colors = buttonColors,
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_add),
@@ -216,11 +258,11 @@ private fun CartButtonPreview() {
 
 @PreviewLightDark
 @Composable
-private fun AddToCartButtonPreview() {
+private fun CardCartControlPreview() {
     ShelfTheme {
-        Row {
-            AddToCartButton(1, ProductInCart.NONE, onAdd = {})
-            AddToCartButton(1, ProductInCart(2, canAddOne = true, title = "Backpack"), onAdd = {})
+        Column(Modifier.width(136.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            CardCartControl(1, ProductInCart.NONE, onAdd = {}, onRemoveOne = {})
+            CardCartControl(1, ProductInCart(2, canAddOne = true, title = "Backpack"), onAdd = {}, onRemoveOne = {})
         }
     }
 }

@@ -100,12 +100,13 @@ private fun AvailableLine(line: CartLineItem.Available, onAction: (CartAction) -
                     itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
                     QuantityStepper(
-                        productId = line.productId,
+                        tags = CartControlsTestTags.stepper(line.productId),
                         title = line.title,
                         quantity = line.quantity,
                         canAddOne = line.canAddOne,
                         onAddOne = { onAction(CartAction.AddOne(line.productId)) },
                         onRemoveOne = { onAction(CartAction.RemoveOne(line.productId)) },
+                        buttonColors = stepperOnCardColors(),
                     )
                     Text(
                         text = line.subtotalText,

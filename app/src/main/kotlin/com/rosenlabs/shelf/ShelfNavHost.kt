@@ -7,7 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
-import com.rosenlabs.shelf.feature.cart.presentation.AddToCartButtonRoute
+import com.rosenlabs.shelf.feature.cart.presentation.CardCartControlRoute
 import com.rosenlabs.shelf.feature.cart.presentation.Cart
 import com.rosenlabs.shelf.feature.cart.presentation.CartButtonRoute
 import com.rosenlabs.shelf.feature.cart.presentation.ProductCartControlRoute
@@ -37,7 +37,7 @@ fun ShelfNavHost(modifier: Modifier = Modifier, navController: NavHostController
                 topBarAction = {
                     CartButtonRoute(onClick = { navController.navigate(Cart) { launchSingleTop = true } })
                 },
-                cardControl = { productId -> AddToCartButtonRoute(productId) },
+                cardControl = { productId -> CardCartControlRoute(productId) },
                 detailControl = { productId -> ProductCartControlRoute(productId) },
             ),
         )

@@ -1,10 +1,15 @@
 package com.rosenlabs.shelf.feature.cart.presentation
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -14,11 +19,15 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.rosenlabs.shelf.core.designsystem.theme.ShelfTheme
@@ -87,28 +96,79 @@ class CartControlsTest {
     }
 
     @Test
-    fun `the card's button adds one and says how many are in the cart`() {
-        var added = 0
+    fun `the card offers add, then a stepper of the same height`() {
+        var inCart by mutableStateOf(ProductInCart.NONE)
         compose.setContent {
-            ShelfTheme { AddToCartButton(7, ProductInCart(2, canAddOne = true, title = "Bag"), onAdd = { added++ }) }
+            ShelfTheme {
+                Box(Modifier.width(CARD_CONTENT_WIDTH).testTag(HOST)) {
+                    CardCartControl(
+                        productId = 7,
+                        inCart = inCart,
+                        onAdd = { inCart = ProductInCart(inCart.quantity + 1, canAddOne = true, title = "Bag") },
+                        onRemoveOne = { inCart = ProductInCart.NONE },
+                    )
+                }
+            }
         }
+        val addHeight = compose.onNodeWithTag(HOST).getUnclippedBoundsInRoot().height
 
         compose.onNodeWithTag(CartControlsTestTags.addButton(7))
             .assertContentDescriptionEquals("Add to cart")
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "2 in the cart"))
-            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion))
             .performClick()
-        compose.waitForIdle()
-        assertEquals(1, added)
+
+        compose.onNodeWithTag(CartControlsTestTags.cardQuantity(7))
+            .assertContentDescriptionEquals("1 in the cart")
+        compose.onNodeWithTag(CartControlsTestTags.cardAddOne(7)).assertContentDescriptionEquals("Add one unit of Bag")
+        assertEquals(addHeight, compose.onNodeWithTag(HOST).getUnclippedBoundsInRoot().height)
+
+        compose.onNodeWithTag(CartControlsTestTags.cardRemoveOne(7)).performClick()
+        compose.onNodeWithTag(CartControlsTestTags.addButton(7)).assertIsDisplayed()
     }
 
     @Test
-    fun `the card's button is disabled at 99`() {
+    fun `the card's stepper spans the card, and its plus is disabled at 99`() {
         compose.setContent {
-            ShelfTheme { AddToCartButton(7, ProductInCart(99, canAddOne = false, title = "Bag"), onAdd = {}) }
+            ShelfTheme {
+                Box(Modifier.width(CARD_CONTENT_WIDTH).testTag(HOST)) {
+                    CardCartControl(
+                        productId = 7,
+                        inCart = ProductInCart(99, canAddOne = false, title = "Bag"),
+                        onAdd = {},
+                        onRemoveOne = {},
+                    )
+                }
+            }
         }
 
-        compose.onNodeWithTag(CartControlsTestTags.addButton(7)).assertIsNotEnabled()
+        val host = compose.onNodeWithTag(HOST).getUnclippedBoundsInRoot()
+        val minus = compose.onNodeWithTag(CartControlsTestTags.cardRemoveOne(7)).getUnclippedBoundsInRoot()
+        val plus = compose.onNodeWithTag(CartControlsTestTags.cardAddOne(7))
+            .assertIsNotEnabled()
+            .getUnclippedBoundsInRoot()
+        assertTrue("the minus starts at ${minus.left}, not at the card's edge", minus.left - host.left < 8.dp)
+        assertTrue("the plus ends at ${plus.right}, not at the card's edge", host.right - plus.right < 8.dp)
+    }
+
+    @Test
+    @Config(qualifiers = "+es")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // Measures the text with the real font, as a phone does.
+    fun `on the narrowest card the add label fits on one line, in Spanish`() {
+        compose.setContent {
+            ShelfTheme {
+                Box(Modifier.width(CARD_CONTENT_WIDTH)) {
+                    CardCartControl(7, ProductInCart.NONE, onAdd = {}, onRemoveOne = {})
+                }
+            }
+        }
+
+        val label = compose.onNode(
+            hasAnyAncestor(hasTestTag(CartControlsTestTags.addButton(7))) and
+                SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult),
+            useUnmergedTree = true,
+        )
+        val layouts = mutableListOf<TextLayoutResult>()
+        label.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        assertEquals(1, layouts.single().lineCount)
     }
 
     @Test
@@ -147,10 +207,26 @@ class CartControlsTest {
     @Test
     fun `the stepper's buttons are at least 48 dp`() {
         compose.setContent {
-            ShelfTheme { QuantityStepper(7, "Bag", 2, canAddOne = true, onAddOne = {}, onRemoveOne = {}) }
+            ShelfTheme {
+                QuantityStepper(
+                    tags = CartControlsTestTags.stepper(7),
+                    title = "Bag",
+                    quantity = 2,
+                    canAddOne = true,
+                    onAddOne = {},
+                    onRemoveOne = {},
+                )
+            }
         }
 
         compose.onNodeWithTag(CartControlsTestTags.addOne(7)).assertTouchHeightIsEqualTo(48.dp)
         compose.onNodeWithTag(CartControlsTestTags.removeOne(7)).assertTouchHeightIsEqualTo(48.dp)
+    }
+
+    private companion object {
+        const val HOST = "test_host"
+
+        /** The narrowest card's inner width: 160 dp, less 12 dp of padding on each side. */
+        val CARD_CONTENT_WIDTH = 136.dp
     }
 }

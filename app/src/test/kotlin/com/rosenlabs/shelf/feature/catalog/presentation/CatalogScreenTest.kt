@@ -23,6 +23,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
@@ -98,6 +99,26 @@ class CatalogScreenTest {
         val layouts = mutableListOf<TextLayoutResult>()
         fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
         return layouts.single().lineCount
+    }
+
+    @Test
+    fun `the cart's control sits under the price, not over the photo`() {
+        show(CatalogPreviewData.products(Locale.US), cartSlots = testSlots)
+
+        val price = compose.onNodeWithTag(CatalogTestTags.productPrice(1), useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        val control = compose.onNodeWithTag(testCardControl(1), useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertTrue("the control starts at ${control.top}, above the price's end", control.top >= price.bottom)
+    }
+
+    @Test
+    @Config(qualifiers = RobolectricDeviceQualifiers.Pixel7) // Two columns: products 1 and 2 share the first row.
+    fun `a card keeps its height when its product is in the cart`() {
+        show(CatalogPreviewData.products(Locale.US), cartSlots = cartSlotsSample(quantities = mapOf(1 to 2)))
+
+        val inCart = compose.onNodeWithTag(CatalogTestTags.productItem(1)).getUnclippedBoundsInRoot()
+        val notInCart = compose.onNodeWithTag(CatalogTestTags.productItem(2)).getUnclippedBoundsInRoot()
+        assertEquals(notInCart.height, inCart.height)
     }
 
     @Test

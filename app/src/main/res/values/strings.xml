@@ -88,6 +88,8 @@
     </plurals>
     <string name="cart_delete">Delete %1$s from the cart</string>
     <string name="cart_add">Add to cart</string>
+    <!-- The product card's button: the card is too narrow for cart_add, which TalkBack still reads. -->
+    <string name="cart_add_short">Add</string>
     <string name="cart_add_one">Add one unit of %1$s</string>
     <string name="cart_remove_one">Remove one unit of %1$s</string>
     <plurals name="cart_in_cart">

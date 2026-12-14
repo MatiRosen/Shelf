@@ -6,8 +6,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -140,17 +143,14 @@ internal fun ProductCard(
             CardDefaults.cardColors()
         },
     ) {
-        Box {
-            AsyncImage(
-                model = item.imageUrl,
-                contentDescription = null,
-                modifier = Modifier.fillMaxWidth().aspectRatio(1f).background(Color.White).padding(12.dp),
-                placeholder = painterResource(R.drawable.ic_image),
-                error = painterResource(R.drawable.ic_image),
-                contentScale = ContentScale.Fit,
-            )
-            Box(Modifier.align(Alignment.BottomEnd).padding(4.dp)) { cartControl() }
-        }
+        AsyncImage(
+            model = item.imageUrl,
+            contentDescription = null,
+            modifier = Modifier.fillMaxWidth().aspectRatio(1f).background(Color.White).padding(12.dp),
+            placeholder = painterResource(R.drawable.ic_image),
+            error = painterResource(R.drawable.ic_image),
+            contentScale = ContentScale.Fit,
+        )
         Column(Modifier.padding(12.dp)) {
             Text(
                 text = item.title,
@@ -165,6 +165,12 @@ internal fun ProductCard(
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.primary,
             )
+            Box(
+                modifier = Modifier.padding(top = 8.dp).fillMaxWidth().heightIn(min = CART_CONTROL_HEIGHT),
+                contentAlignment = Alignment.Center,
+            ) {
+                cartControl()
+            }
         }
     }
 }
@@ -180,11 +186,18 @@ private fun ProductCardPlaceholder(modifier: Modifier = Modifier) {
         Column(Modifier.padding(12.dp)) {
             Text(text = "", style = MaterialTheme.typography.titleSmall, minLines = 2)
             Text(text = "", modifier = Modifier.padding(top = 4.dp), style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.padding(top = 8.dp).height(CART_CONTROL_HEIGHT))
         }
     }
 }
 
 private val MIN_CARD_WIDTH = 160.dp
+
+/**
+ * The cart's row under a card's price: a touch target's height, so a card is as tall with "Add" as with the stepper,
+ * and a placeholder as tall as a card.
+ */
+private val CART_CONTROL_HEIGHT = 48.dp
 
 private const val PRODUCT_CONTENT_TYPE = "product"
 

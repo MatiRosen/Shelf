@@ -22,15 +22,21 @@ fun CartButtonRoute(
     CartButton(state.units, state.unavailableCount, onClick, modifier)
 }
 
-/** A product card's add button. */
+/** A product card's add button or stepper. */
 @Composable
-fun AddToCartButtonRoute(
+fun CardCartControlRoute(
     productId: Int,
     modifier: Modifier = Modifier,
     viewModel: CartControlsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    AddToCartButton(productId, state.productInCart(productId), onAdd = { viewModel.addOne(productId) }, modifier)
+    CardCartControl(
+        productId = productId,
+        inCart = state.productInCart(productId),
+        onAdd = { viewModel.addOne(productId) },
+        onRemoveOne = { viewModel.removeOne(productId) },
+        modifier = modifier,
+    )
 }
 
 /** The product detail's add button or stepper. */
