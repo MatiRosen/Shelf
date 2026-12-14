@@ -10,12 +10,13 @@ minutes later in a test run. Rules (CLAUDE.md rules 2 and 3):
 - `data` never imports `presentation`.
 - A feature never imports another feature's `data`, `presentation` or `di`.
 - `core` never imports a feature.
+- Features never import each other in a cycle.
 """
 
 import re
 import sys
 from pathlib import Path
-from typing import List, Optional, Tuple
+from typing import Dict, List, Optional, Set, Tuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import hook_io  # noqa: E402
@@ -25,6 +26,7 @@ MAIN_SOURCE = re.compile(r"/src/main/(kotlin|java)/com/rosenlabs/shelf/(?P<rest>
 FEATURE_LAYER = re.compile(r"^feature/(?P<feature>[a-z0-9]+)/(?P<layer>data|domain|presentation|di)/")
 IMPORT = re.compile(r"^\s*import\s+([\w.]+)", re.MULTILINE)
 OWN_FEATURE_IMPORT = re.compile(rf"^{re.escape(ROOT_PACKAGE)}\.feature\.(?P<feature>[a-z0-9]+)\.(?P<layer>\w+)\.")
+FEATURE_PACKAGE = re.compile(rf"^package\s+{re.escape(ROOT_PACKAGE)}\.feature\.(?P<feature>[a-z0-9]+)\.", re.MULTILINE)
 
 FRAMEWORK_PREFIXES = (
     "android.", "androidx.", "dagger.", "retrofit2.", "okhttp3.", "kotlinx.serialization.", "coil3.", "com.google.",
@@ -89,6 +91,52 @@ def violations(path: str, source: str) -> List[str]:
     return found
 
 
+def feature_dependencies(sources: Dict[str, str]) -> Dict[str, Set[str]]:
+    """The other features each feature imports, from the sources of the main Kotlin files."""
+    dependencies: Dict[str, Set[str]] = {}
+    for source in sources.values():
+        package = FEATURE_PACKAGE.search(source)
+        if not package:
+            continue
+        feature = package.group("feature")
+        used = dependencies.setdefault(feature, set())
+        for imported in IMPORT.findall(source):
+            other = OWN_FEATURE_IMPORT.match(imported)
+            if other and other.group("feature") != feature:
+                used.add(other.group("feature"))
+    return dependencies
+
+
+def feature_cycles(dependencies: Dict[str, Set[str]]) -> List[str]:
+    """Each cycle between features, once, from its alphabetically first feature (as LayerRules.featureCycles)."""
+    cycles: Set[str] = set()
+
+    def walk(start: str, current: str, path: List[str]) -> None:
+        for following in sorted(dependencies.get(current, set())):
+            if following == start:
+                cycles.add(" -> ".join(path + [start]))
+            elif following > start and following not in path:
+                walk(start, following, path + [following])
+
+    for feature in sorted(dependencies):
+        walk(feature, feature, [feature])
+    return sorted(cycles)
+
+
+def cycle_violations(path: str, source: str) -> List[str]:
+    """The cycles between features that the edited file's feature is part of, reading every main Kotlin file."""
+    where = location(path)
+    if where is None or where[0] != "feature":
+        return []
+    normalized = path.replace("\\", "/")
+    root = Path(normalized[: normalized.index("/src/main/") + len("/src/main/")])
+    sources = {str(file).replace("\\", "/"): file.read_text(encoding="utf-8") for file in root.rglob("*.kt")}
+    sources[normalized] = source
+    feature = where[1]
+    return [f"- features import each other: {cycle}" for cycle in feature_cycles(feature_dependencies(sources))
+            if feature in cycle.split(" -> ")]
+
+
 def main() -> None:
     data = hook_io.read_input()
     if data.get("tool_name") not in ("Edit", "Write", "MultiEdit"):
@@ -100,7 +148,7 @@ def main() -> None:
         source = Path(path).read_text(encoding="utf-8")
     except OSError:
         return
-    found = violations(path, source)
+    found = violations(path, source) + cycle_violations(path, source)
     if found:
         hook_io.block(
             f"{Path(path).name} breaks the layer rules (CLAUDE.md rules 2 and 3). Fix it before going on:\n"

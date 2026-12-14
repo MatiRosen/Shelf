@@ -1,7 +1,8 @@
 package com.rosenlabs.shelf.architecture
 
 /**
- * The package and layer rules of CLAUDE.md rules 2 and 3, as pure functions of a package name and its imports.
+ * The package and layer rules of CLAUDE.md rules 2 and 3, as pure functions of a package name and its imports, and
+ * the rule that features depend on each other without cycles.
  *
  * They are tested with examples in [LayerRulesTest], so they are known to work before any feature exists.
  * [ArchitectureTest] applies them to the production code. The `layer_guard.py` Claude Code hook checks the same rules
@@ -62,6 +63,40 @@ object LayerRules {
             }
         }
         return qualifiedName.findAll(codeOnly).map { it.value }.distinct().toList()
+    }
+
+    /** A production file: its package and every project name it uses (imports and full names). */
+    data class FileFacts(val packageName: String, val usedNames: List<String>)
+
+    /**
+     * The other features each feature uses. Files outside the feature layers add nothing: the app shell may use every
+     * feature, and core uses none.
+     */
+    fun featureDependencies(files: List<FileFacts>): Map<String, Set<String>> =
+        files.mapNotNull { file ->
+            val feature = featureLayerPackage.matchEntire(file.packageName)?.groupValues?.get(1)
+                ?: return@mapNotNull null
+            val used = file.usedNames.mapNotNull { featureImport.matchEntire(it)?.groupValues?.get(1) }
+            feature to used.filter { it != feature }.toSet()
+        }.groupBy({ it.first }, { it.second }).mapValues { (_, used) -> used.flatten().toSet() }
+
+    /**
+     * Every cycle between features, such as `cart -> catalog -> cart`. Each is reported once, from its alphabetically
+     * first feature. A feature may use another's domain only when that one does not use it back: the catalog shows the
+     * cart's controls through slots the app shell fills, not by importing the cart.
+     */
+    fun featureCycles(dependencies: Map<String, Set<String>>): List<String> {
+        val cycles = sortedSetOf<String>()
+        fun walk(start: String, current: String, path: List<String>) {
+            for (next in dependencies[current].orEmpty().sorted()) {
+                when {
+                    next == start -> cycles += (path + start).joinToString(" -> ")
+                    next > start && next !in path -> walk(start, next, path + next)
+                }
+            }
+        }
+        dependencies.keys.sorted().forEach { walk(it, it, listOf(it)) }
+        return cycles.toList()
     }
 
     private fun importViolation(packageName: String, imported: String): String? {

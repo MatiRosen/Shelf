@@ -268,4 +268,53 @@ class LayerRulesTest {
             violations.single(),
         )
     }
+
+    @Test
+    fun `finds the features each feature uses, from its imports and full names`() {
+        val files = listOf(
+            LayerRules.FileFacts(
+                packageName = "com.rosenlabs.shelf.feature.cart.domain",
+                usedNames = listOf(
+                    "com.rosenlabs.shelf.feature.catalog.domain.ProductRepository",
+                    "com.rosenlabs.shelf.feature.cart.domain.CartItem",
+                    "kotlinx.coroutines.flow.Flow",
+                ),
+            ),
+            LayerRules.FileFacts(
+                packageName = "com.rosenlabs.shelf.feature.cart.presentation",
+                usedNames = listOf("com.rosenlabs.shelf.feature.exchangerate.domain.ExchangeRate"),
+            ),
+            LayerRules.FileFacts(
+                packageName = "com.rosenlabs.shelf",
+                usedNames = listOf("com.rosenlabs.shelf.feature.cart.presentation.CartRoute"),
+            ),
+        )
+
+        assertEquals(mapOf("cart" to setOf("catalog", "exchangerate")), LayerRules.featureDependencies(files))
+    }
+
+    @Test
+    fun `reports each cycle between features once, from its first feature`() {
+        val cycles = LayerRules.featureCycles(
+            mapOf(
+                "cart" to setOf("catalog"),
+                "catalog" to setOf("cart", "exchangerate"),
+                "exchangerate" to setOf("rates"),
+                "rates" to setOf("exchangerate"),
+            ),
+        )
+
+        assertEquals(listOf("cart -> catalog -> cart", "exchangerate -> rates -> exchangerate"), cycles)
+    }
+
+    @Test
+    fun `allows features that depend on each other in one direction`() {
+        val dependencies = mapOf(
+            "cart" to setOf("catalog", "exchangerate"),
+            "catalog" to setOf("exchangerate"),
+            "exchangerate" to emptySet(),
+        )
+
+        assertEquals(emptyList<String>(), LayerRules.featureCycles(dependencies))
+    }
 }

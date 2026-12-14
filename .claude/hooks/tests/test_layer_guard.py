@@ -98,6 +98,37 @@ class CrossFeatureAndCoreRulesTest(unittest.TestCase):
         self.assertEqual(1, len(layer_guard.violations(path, source("android.net.Uri"))))
 
 
+class FeatureCycleTest(unittest.TestCase):
+
+    def test_reports_each_cycle_once(self):
+        self.assertEqual(["cart -> catalog -> cart"], layer_guard.feature_cycles(
+            {"cart": {"catalog"}, "catalog": {"cart", "exchangerate"}, "exchangerate": set()}))
+
+    def test_allows_one_direction(self):
+        self.assertEqual([], layer_guard.feature_cycles(
+            {"cart": {"catalog", "exchangerate"}, "catalog": {"exchangerate"}, "exchangerate": set()}))
+
+    def test_flags_an_edit_that_closes_a_cycle(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / MAIN
+            cart = root / "feature/cart/domain/ObserveCartUseCase.kt"
+            catalog = root / "feature/catalog/presentation/CatalogScreen.kt"
+            cart.parent.mkdir(parents=True)
+            catalog.parent.mkdir(parents=True)
+            cart.write_text("package com.rosenlabs.shelf.feature.cart.domain\n"
+                            "import com.rosenlabs.shelf.feature.catalog.domain.ProductRepository\n")
+            source_text = ("package com.rosenlabs.shelf.feature.catalog.presentation\n"
+                           "import com.rosenlabs.shelf.feature.cart.domain.PricedCart\n")
+            catalog.write_text(source_text)
+
+            found = layer_guard.cycle_violations(str(catalog), source_text)
+
+            self.assertEqual(["- features import each other: cart -> catalog -> cart"], found)
+
+    def test_ignores_files_outside_the_main_sources(self):
+        self.assertEqual([], layer_guard.cycle_violations("app/src/test/kotlin/X.kt", "package x"))
+
+
 class MainTest(unittest.TestCase):
     def run_hook(self, payload: dict) -> subprocess.CompletedProcess:
         return subprocess.run(
