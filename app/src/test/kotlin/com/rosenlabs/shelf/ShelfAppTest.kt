@@ -1,14 +1,19 @@
 package com.rosenlabs.shelf
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rosenlabs.shelf.core.testing.FakeImagesRule
+import com.rosenlabs.shelf.feature.cart.presentation.CartControlsTestTags
+import com.rosenlabs.shelf.feature.cart.presentation.CartTestTags
 import com.rosenlabs.shelf.feature.catalog.presentation.CatalogTestTags
 import com.rosenlabs.shelf.feature.catalog.presentation.ProductDetailTestTags
 import dagger.hilt.android.testing.HiltAndroidRule
@@ -68,6 +73,49 @@ class ShelfAppTest {
         compose.onNodeWithTag(ProductDetailTestTags.TITLE)
             .assertTextEquals("Fjallraven - Foldsack No. 1 Backpack, Fits 15 Laptops")
         compose.onNodeWithTag(ProductDetailTestTags.PRICE).assertTextEquals("ARS 180,427.95")
+    }
+
+    @Test
+    fun `a product added from its card shows in the cart, priced`() {
+        searchBackpack()
+
+        compose.onNodeWithTag(CartControlsTestTags.addButton(1)).performScrollTo().performClick()
+        compose.waitUntil(TIMEOUT_MILLIS) {
+            compose.onNodeWithTag(CartControlsTestTags.CART_BUTTON).fetchSemanticsNode()
+                .config.getOrNull(SemanticsProperties.ContentDescription) == listOf("Cart, 1 unit")
+        }
+        compose.onNodeWithTag(CartControlsTestTags.CART_BUTTON).performClick()
+
+        awaitTag(CartTestTags.TOTAL)
+        compose.onNodeWithTag(CartTestTags.TOTAL).assertTextEquals("ARS 180,427.95")
+    }
+
+    @Test
+    fun `the detail's stepper changes the cart`() {
+        searchBackpack()
+        compose.onNodeWithTag(CatalogTestTags.productItem(1)).performClick()
+
+        awaitTag(CartControlsTestTags.detailAddButton(1))
+        compose.onNodeWithTag(CartControlsTestTags.detailAddButton(1)).performScrollTo().performClick()
+        awaitTag(CartControlsTestTags.addOne(1))
+        compose.onNodeWithTag(CartControlsTestTags.addOne(1)).performScrollTo().performClick()
+
+        compose.waitUntil(TIMEOUT_MILLIS) {
+            compose.onAllNodesWithTag(CartControlsTestTags.quantity(1)).fetchSemanticsNodes()
+                .any { it.config.getOrNull(SemanticsProperties.Text)?.joinToString() == "2" }
+        }
+    }
+
+    @Test
+    fun `an empty cart goes back to the catalog`() {
+        awaitTag(CartControlsTestTags.CART_BUTTON)
+        compose.onNodeWithTag(CartControlsTestTags.CART_BUTTON).performClick()
+
+        awaitTag(CartTestTags.BROWSE_BUTTON)
+        compose.onNodeWithTag(CartTestTags.BROWSE_BUTTON).performClick()
+
+        awaitTag(CatalogTestTags.SCREEN)
+        compose.onNodeWithTag(CatalogTestTags.SCREEN).assertIsDisplayed()
     }
 
     private companion object {
