@@ -6,6 +6,12 @@ sealed interface DataResult<out T> {
     data class Failure(val error: DataError) : DataResult<Nothing>
 }
 
+/** This result with its value changed by [transform]. A failure stays as it is. */
+inline fun <T, R> DataResult<T>.map(transform: (T) -> R): DataResult<R> = when (this) {
+    is DataResult.Success -> DataResult.Success(transform(value))
+    is DataResult.Failure -> this
+}
+
 /** Why data could not be read from the network, or stored. */
 enum class DataError {
     /** No connection, or the server did not answer in time. */
