@@ -48,7 +48,11 @@ private const val MAX_BADGE_COUNT = 99
 fun CartButton(units: Int, unavailableCount: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val unitsLabel = pluralStringResource(R.plurals.cart_open, units, units)
     val unavailableLabel = pluralStringResource(R.plurals.cart_open_unavailable, unavailableCount, unavailableCount)
-    val label = if (unavailableCount > 0) "$unitsLabel, $unavailableLabel" else unitsLabel
+    val label = if (unavailableCount > 0) {
+        stringResource(R.string.cart_open_with_unavailable, unitsLabel, unavailableLabel)
+    } else {
+        unitsLabel
+    }
     IconButton(
         onClick = onClick,
         modifier = modifier.testTag(CartControlsTestTags.CART_BUTTON).semantics { contentDescription = label },
