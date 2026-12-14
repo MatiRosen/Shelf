@@ -1,6 +1,6 @@
 package com.rosenlabs.shelf.feature.exchangerate.data
 
-import com.rosenlabs.shelf.feature.exchangerate.domain.ExchangeRate
+import com.rosenlabs.shelf.feature.exchangerate.domain.model.ExchangeRate
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.math.BigDecimal

@@ -20,10 +20,12 @@ class NamingRulesTest {
     }
 
     @Test
-    fun `a use case outside domain fails`() {
-        val useCase = facts(DATA, "GetProductsUseCase", listOf("invoke"), hasOperatorInvoke = true)
+    fun `a use case outside domain usecase fails`() {
+        listOf(DATA, MODEL).forEach { packageName ->
+            val useCase = facts(packageName, "GetProductsUseCase", listOf("invoke"), hasOperatorInvoke = true)
 
-        assertEquals(listOf("a use case lives in a domain package"), NamingRules.violations(useCase))
+            assertEquals(listOf("a use case lives in domain.usecase"), NamingRules.violations(useCase))
+        }
     }
 
     @Test
@@ -47,15 +49,58 @@ class NamingRulesTest {
     }
 
     @Test
-    fun `a ViewModel in presentation passes`() {
-        assertEquals(emptyList<String>(), NamingRules.violations(facts(PRESENTATION, "CatalogViewModel")))
+    fun `a ViewModel in its screen's package passes`() {
+        assertEquals(emptyList<String>(), NamingRules.violations(facts(SCREEN, "CatalogViewModel")))
     }
 
     @Test
-    fun `a ViewModel outside presentation fails`() {
+    fun `a ViewModel outside a screen's package fails`() {
+        listOf(MODEL, PRESENTATION).forEach { packageName ->
+            assertEquals(
+                listOf("a ViewModel lives in its screen's package, presentation.<screen>"),
+                NamingRules.violations(facts(packageName, "CatalogViewModel")),
+            )
+        }
+    }
+
+    @Test
+    fun `network and database types live in data's remote and local packages`() {
+        mapOf(
+            "ProductDto" to REMOTE,
+            "FakeStoreApi" to REMOTE,
+            "ProductEntity" to LOCAL,
+            "ProductDao" to LOCAL,
+            "CatalogDatabase" to LOCAL,
+        ).forEach { (name, packageName) ->
+            assertEquals(name, emptyList<String>(), NamingRules.violations(facts(packageName, name)))
+        }
+    }
+
+    @Test
+    fun `network and database types elsewhere in a feature fail`() {
+        mapOf(
+            "ProductDto" to "a DTO lives in data.remote",
+            "FakeStoreApi" to "an API lives in data.remote",
+            "ProductEntity" to "an entity lives in data.local",
+            "ProductDao" to "a DAO lives in data.local",
+            "CatalogDatabase" to "a feature's database lives in data.local",
+        ).forEach { (name, rule) ->
+            assertEquals(name, listOf(rule), NamingRules.violations(facts(DATA, name)))
+        }
+    }
+
+    @Test
+    fun `the app's own database stays in the app package`() {
+        assertEquals(emptyList<String>(), NamingRules.violations(facts("com.rosenlabs.shelf", "ShelfDatabase")))
+    }
+
+    @Test
+    fun `a repository interface lives in domain repository, its implementation in data`() {
+        assertEquals(emptyList<String>(), NamingRules.violations(facts(REPOSITORY, "ProductRepository")))
+        assertEquals(emptyList<String>(), NamingRules.violations(facts(DATA, "OfflineFirstProductRepository")))
         assertEquals(
-            listOf("a ViewModel lives in a presentation package"),
-            NamingRules.violations(facts(DOMAIN, "CatalogViewModel")),
+            listOf("a repository interface lives in domain.repository"),
+            NamingRules.violations(facts(MODEL, "ProductRepository")),
         )
     }
 
@@ -68,8 +113,13 @@ class NamingRulesTest {
     }
 
     private companion object {
-        const val DOMAIN = "com.rosenlabs.shelf.feature.catalog.domain"
+        const val DOMAIN = "com.rosenlabs.shelf.feature.catalog.domain.usecase"
+        const val MODEL = "com.rosenlabs.shelf.feature.catalog.domain.model"
+        const val REPOSITORY = "com.rosenlabs.shelf.feature.catalog.domain.repository"
         const val DATA = "com.rosenlabs.shelf.feature.catalog.data"
+        const val REMOTE = "com.rosenlabs.shelf.feature.catalog.data.remote"
+        const val LOCAL = "com.rosenlabs.shelf.feature.catalog.data.local"
         const val PRESENTATION = "com.rosenlabs.shelf.feature.catalog.presentation"
+        const val SCREEN = "com.rosenlabs.shelf.feature.catalog.presentation.list"
     }
 }

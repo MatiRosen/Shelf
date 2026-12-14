@@ -5,9 +5,11 @@ import com.rosenlabs.shelf.core.dispatchers.IoDispatcher
 import com.rosenlabs.shelf.core.domain.DataError
 import com.rosenlabs.shelf.core.domain.DataResult
 import com.rosenlabs.shelf.core.network.networkResult
-import com.rosenlabs.shelf.feature.exchangerate.domain.DollarQuote
-import com.rosenlabs.shelf.feature.exchangerate.domain.ExchangeRate
-import com.rosenlabs.shelf.feature.exchangerate.domain.ExchangeRateRepository
+import com.rosenlabs.shelf.feature.exchangerate.data.local.ExchangeRateDao
+import com.rosenlabs.shelf.feature.exchangerate.data.remote.ComparaDolarApi
+import com.rosenlabs.shelf.feature.exchangerate.domain.model.DollarQuote
+import com.rosenlabs.shelf.feature.exchangerate.domain.model.ExchangeRate
+import com.rosenlabs.shelf.feature.exchangerate.domain.repository.ExchangeRateRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map

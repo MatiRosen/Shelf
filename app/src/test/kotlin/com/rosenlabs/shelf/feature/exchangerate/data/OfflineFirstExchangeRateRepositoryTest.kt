@@ -9,7 +9,10 @@ import com.rosenlabs.shelf.ShelfDatabase
 import com.rosenlabs.shelf.core.domain.DataError
 import com.rosenlabs.shelf.core.domain.DataResult
 import com.rosenlabs.shelf.core.testing.CountingDispatcher
-import com.rosenlabs.shelf.feature.exchangerate.domain.ExchangeRate
+import com.rosenlabs.shelf.feature.exchangerate.data.local.FailingExchangeRateDao
+import com.rosenlabs.shelf.feature.exchangerate.data.remote.DollarQuoteDto
+import com.rosenlabs.shelf.feature.exchangerate.data.remote.InMemoryComparaDolarApi
+import com.rosenlabs.shelf.feature.exchangerate.domain.model.ExchangeRate
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals

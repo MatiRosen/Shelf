@@ -1,6 +1,7 @@
 package com.rosenlabs.shelf.architecture
 
 import com.lemonappdev.konsist.api.Konsist
+import com.lemonappdev.konsist.api.declaration.KoFunctionDeclaration
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -10,7 +11,7 @@ class ArchitectureTest {
     private val files = Konsist.scopeFromProduction().files
 
     @Test
-    fun `every file is in the app package, core or a feature layer`() {
+    fun `every file is in the app package, core or the feature layout`() {
         val violations = files.mapNotNull { file ->
             LayerRules.packageViolation(file.packagee?.name.orEmpty())?.let { "${file.name}.kt: $it" }
         }
@@ -42,18 +43,30 @@ class ArchitectureTest {
     }
 
     @Test
-    fun `classes follow the naming rules`() {
-        val violations = Konsist.scopeFromProduction().classes().flatMap { declaration ->
-            val publicFunctions = declaration.functions(includeNested = false).filter { it.hasPublicOrDefaultModifier }
-            val facts = NamingRules.ClassFacts(
-                packageName = declaration.packagee?.name.orEmpty(),
-                name = declaration.name,
-                publicFunctions = publicFunctions.map { it.name },
-                hasOperatorInvoke = publicFunctions.any { it.name == "invoke" && it.hasOperatorModifier },
-            )
-            NamingRules.violations(facts).map { "${declaration.name}: $it" }
+    fun `classes and interfaces follow the naming rules`() {
+        val scope = Konsist.scopeFromProduction()
+        val classes = scope.classes().map { facts(it.packagee?.name, it.name, it.functions(includeNested = false)) }
+        val interfaces =
+            scope.interfaces().map { facts(it.packagee?.name, it.name, it.functions(includeNested = false)) }
+        val violations = (classes + interfaces).flatMap { facts ->
+            NamingRules.violations(facts).map { "${facts.name}: $it" }
         }
 
         assertEquals(emptyList<String>(), violations)
+    }
+
+    /** What the naming rules read from a class or an interface, the same way for both. */
+    private fun facts(
+        packageName: String?,
+        name: String,
+        functions: List<KoFunctionDeclaration>,
+    ): NamingRules.ClassFacts {
+        val publicFunctions = functions.filter { it.hasPublicOrDefaultModifier }
+        return NamingRules.ClassFacts(
+            packageName = packageName.orEmpty(),
+            name = name,
+            publicFunctions = publicFunctions.map { it.name },
+            hasOperatorInvoke = publicFunctions.any { it.name == "invoke" && it.hasOperatorModifier },
+        )
     }
 }

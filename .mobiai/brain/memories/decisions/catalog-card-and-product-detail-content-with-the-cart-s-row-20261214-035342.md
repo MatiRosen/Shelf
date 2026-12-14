@@ -25,7 +25,7 @@ The cart's design session put the card's button beside the price, where the 48 d
 The user: the card's content on 2026-12-13, and the row under the price with the stepper on 2026-12-14, after trying the app. The surface color was Claude's fix after seeing a selected card on the tablet.
 
 ### Files
-- app/src/main/kotlin/com/rosenlabs/shelf/feature/catalog/presentation/CatalogGrid.kt
-- app/src/main/kotlin/com/rosenlabs/shelf/feature/catalog/presentation/ProductDetailScreen.kt
+- app/src/main/kotlin/com/rosenlabs/shelf/feature/catalog/presentation/list/CatalogGrid.kt
+- app/src/main/kotlin/com/rosenlabs/shelf/feature/catalog/presentation/detail/ProductDetailScreen.kt
 - app/src/main/kotlin/com/rosenlabs/shelf/feature/catalog/presentation/CatalogCartSlots.kt
-- app/src/main/kotlin/com/rosenlabs/shelf/feature/cart/presentation/CartControls.kt
+- app/src/main/kotlin/com/rosenlabs/shelf/feature/cart/presentation/controls/CartControls.kt

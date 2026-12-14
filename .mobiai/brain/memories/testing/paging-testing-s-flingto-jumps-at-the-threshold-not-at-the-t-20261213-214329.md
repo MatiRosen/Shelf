@@ -13,4 +13,4 @@ paging-testing 3.5.3: `asSnapshot { flingTo(900) }` reads every position from th
 So a ViewModel test can check that a fling jumped (the first page is gone, few products are loaded), not where it lands. The fling test fails without `jumpThreshold`: checked on 2026-12-13.
 
 ### Files
-- app/src/test/kotlin/com/rosenlabs/shelf/feature/catalog/presentation/CatalogViewModelTest.kt
+- app/src/test/kotlin/com/rosenlabs/shelf/feature/catalog/presentation/list/CatalogViewModelTest.kt

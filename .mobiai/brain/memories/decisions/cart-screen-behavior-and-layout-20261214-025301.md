@@ -28,7 +28,7 @@ The design session put the warning next to the count, in one badge. At the end o
 The user, on 2026-12-13, in the cart's design session and the plan's review, accepting Claude's recommendations. The warning's own badge was Claude's fix after the screenshots.
 
 ### Files
-- app/src/main/kotlin/com/rosenlabs/shelf/feature/cart/presentation/CartScreen.kt
-- app/src/main/kotlin/com/rosenlabs/shelf/feature/cart/presentation/CartLines.kt
-- app/src/main/kotlin/com/rosenlabs/shelf/feature/cart/presentation/CartViewModel.kt
-- app/src/main/kotlin/com/rosenlabs/shelf/feature/cart/presentation/CartControls.kt
+- app/src/main/kotlin/com/rosenlabs/shelf/feature/cart/presentation/screen/CartScreen.kt
+- app/src/main/kotlin/com/rosenlabs/shelf/feature/cart/presentation/screen/CartLines.kt
+- app/src/main/kotlin/com/rosenlabs/shelf/feature/cart/presentation/screen/CartViewModel.kt
+- app/src/main/kotlin/com/rosenlabs/shelf/feature/cart/presentation/controls/CartControls.kt

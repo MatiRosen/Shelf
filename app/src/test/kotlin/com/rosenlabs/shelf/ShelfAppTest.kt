@@ -14,10 +14,10 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rosenlabs.shelf.core.testing.FakeImagesRule
-import com.rosenlabs.shelf.feature.cart.presentation.CartControlsTestTags
-import com.rosenlabs.shelf.feature.cart.presentation.CartTestTags
-import com.rosenlabs.shelf.feature.catalog.presentation.CatalogTestTags
-import com.rosenlabs.shelf.feature.catalog.presentation.ProductDetailTestTags
+import com.rosenlabs.shelf.feature.cart.presentation.controls.CartControlsTestTags
+import com.rosenlabs.shelf.feature.cart.presentation.screen.CartTestTags
+import com.rosenlabs.shelf.feature.catalog.presentation.detail.ProductDetailTestTags
+import com.rosenlabs.shelf.feature.catalog.presentation.list.CatalogTestTags
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication

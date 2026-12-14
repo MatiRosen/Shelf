@@ -8,24 +8,36 @@ import org.junit.Test
 class LayerRulesTest {
 
     @Test
-    fun `allows the app package, core and the feature layers`() {
+    fun `allows the app package, core and the feature layout`() {
         listOf(
             "com.rosenlabs.shelf",
             "com.rosenlabs.shelf.core.designsystem.theme",
-            "com.rosenlabs.shelf.feature.cart.domain",
-            "com.rosenlabs.shelf.feature.cart.presentation.components",
+            "com.rosenlabs.shelf.feature.cart.data",
+            "com.rosenlabs.shelf.feature.cart.data.remote",
+            "com.rosenlabs.shelf.feature.cart.data.local",
+            "com.rosenlabs.shelf.feature.cart.domain.model",
+            "com.rosenlabs.shelf.feature.cart.domain.repository",
+            "com.rosenlabs.shelf.feature.cart.domain.usecase",
+            "com.rosenlabs.shelf.feature.cart.presentation",
+            "com.rosenlabs.shelf.feature.cart.presentation.screen",
             "com.rosenlabs.shelf.feature.productdetail.di",
         ).forEach { assertNull(it, LayerRules.packageViolation(it)) }
     }
 
     @Test
-    fun `rejects packages outside core and the feature layers`() {
+    fun `rejects packages outside core and the feature layout`() {
         listOf(
             "com.rosenlabs.shelf.ui.theme",
             "com.rosenlabs.shelf.data",
             "com.rosenlabs.shelf.utils",
             "com.rosenlabs.shelf.feature.cart",
             "com.rosenlabs.shelf.feature.cart.ui",
+            "com.rosenlabs.shelf.feature.cart.domain",
+            "com.rosenlabs.shelf.feature.cart.domain.usecases",
+            "com.rosenlabs.shelf.feature.cart.data.dto",
+            "com.rosenlabs.shelf.feature.cart.data.remote.api",
+            "com.rosenlabs.shelf.feature.cart.presentation.screen.components",
+            "com.rosenlabs.shelf.feature.cart.di.modules",
             "",
         ).forEach { assertNotNull(it, LayerRules.packageViolation(it)) }
     }
@@ -76,17 +88,17 @@ class LayerRulesTest {
             packageName = "com.rosenlabs.shelf.feature.cart.domain",
             imports = listOf(
                 "com.rosenlabs.shelf.feature.cart.data.CartEntity",
-                "com.rosenlabs.shelf.feature.cart.presentation.CartUiState",
+                "com.rosenlabs.shelf.feature.cart.presentation.screen.CartUiState",
                 "com.rosenlabs.shelf.core.network.ApiClient",
                 "com.rosenlabs.shelf.core.domain.Money",
-                "com.rosenlabs.shelf.feature.catalog.domain.Product",
+                "com.rosenlabs.shelf.feature.catalog.domain.model.Product",
             ),
         )
 
         assertEquals(
             listOf(
                 "com.rosenlabs.shelf.feature.cart.data.CartEntity",
-                "com.rosenlabs.shelf.feature.cart.presentation.CartUiState",
+                "com.rosenlabs.shelf.feature.cart.presentation.screen.CartUiState",
                 "com.rosenlabs.shelf.core.network.ApiClient",
             ),
             violations.map { it.substringBefore(":") },
@@ -144,14 +156,14 @@ class LayerRulesTest {
         val violations = LayerRules.importViolations(
             packageName = "com.rosenlabs.shelf.feature.cart.data",
             imports = listOf(
-                "com.rosenlabs.shelf.feature.cart.presentation.CartUiState",
-                "com.rosenlabs.shelf.feature.cart.domain.CartRepository",
+                "com.rosenlabs.shelf.feature.cart.presentation.screen.CartUiState",
+                "com.rosenlabs.shelf.feature.cart.domain.repository.CartRepository",
                 "androidx.room.Dao",
             ),
         )
 
         assertEquals(
-            listOf("com.rosenlabs.shelf.feature.cart.presentation.CartUiState"),
+            listOf("com.rosenlabs.shelf.feature.cart.presentation.screen.CartUiState"),
             violations.map { it.substringBefore(":") },
         )
     }
@@ -161,18 +173,18 @@ class LayerRulesTest {
         val violations = LayerRules.importViolations(
             packageName = "com.rosenlabs.shelf.feature.cart.di",
             imports = listOf(
-                "com.rosenlabs.shelf.feature.catalog.data.ProductDao",
-                "com.rosenlabs.shelf.feature.catalog.presentation.CatalogTestTags",
+                "com.rosenlabs.shelf.feature.catalog.data.local.ProductDao",
+                "com.rosenlabs.shelf.feature.catalog.presentation.list.CatalogTestTags",
                 "com.rosenlabs.shelf.feature.catalog.di.CatalogModule",
-                "com.rosenlabs.shelf.feature.catalog.domain.Product",
+                "com.rosenlabs.shelf.feature.catalog.domain.model.Product",
                 "com.rosenlabs.shelf.feature.cart.data.OfflineFirstCartRepository",
             ),
         )
 
         assertEquals(
             listOf(
-                "com.rosenlabs.shelf.feature.catalog.data.ProductDao",
-                "com.rosenlabs.shelf.feature.catalog.presentation.CatalogTestTags",
+                "com.rosenlabs.shelf.feature.catalog.data.local.ProductDao",
+                "com.rosenlabs.shelf.feature.catalog.presentation.list.CatalogTestTags",
                 "com.rosenlabs.shelf.feature.catalog.di.CatalogModule",
             ),
             violations.map { it.substringBefore(":") },
@@ -197,7 +209,7 @@ class LayerRulesTest {
         val violations = LayerRules.importViolations(
             packageName = "com.rosenlabs.shelf",
             imports = listOf(
-                "com.rosenlabs.shelf.feature.catalog.presentation.CatalogRoute",
+                "com.rosenlabs.shelf.feature.catalog.presentation.list.CatalogRoute",
                 "dagger.hilt.android.HiltAndroidApp",
             ),
         )
@@ -275,18 +287,18 @@ class LayerRulesTest {
             LayerRules.FileFacts(
                 packageName = "com.rosenlabs.shelf.feature.cart.domain",
                 usedNames = listOf(
-                    "com.rosenlabs.shelf.feature.catalog.domain.ProductRepository",
-                    "com.rosenlabs.shelf.feature.cart.domain.CartItem",
+                    "com.rosenlabs.shelf.feature.catalog.domain.repository.ProductRepository",
+                    "com.rosenlabs.shelf.feature.cart.domain.model.CartItem",
                     "kotlinx.coroutines.flow.Flow",
                 ),
             ),
             LayerRules.FileFacts(
                 packageName = "com.rosenlabs.shelf.feature.cart.presentation",
-                usedNames = listOf("com.rosenlabs.shelf.feature.exchangerate.domain.ExchangeRate"),
+                usedNames = listOf("com.rosenlabs.shelf.feature.exchangerate.domain.model.ExchangeRate"),
             ),
             LayerRules.FileFacts(
                 packageName = "com.rosenlabs.shelf",
-                usedNames = listOf("com.rosenlabs.shelf.feature.cart.presentation.CartRoute"),
+                usedNames = listOf("com.rosenlabs.shelf.feature.cart.presentation.screen.CartRoute"),
             ),
         )
 

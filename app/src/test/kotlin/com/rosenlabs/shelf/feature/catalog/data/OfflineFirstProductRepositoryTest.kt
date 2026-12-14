@@ -10,7 +10,9 @@ import com.rosenlabs.shelf.core.domain.DataError
 import com.rosenlabs.shelf.core.domain.DataResult
 import com.rosenlabs.shelf.core.domain.Money
 import com.rosenlabs.shelf.core.testing.CountingDispatcher
-import com.rosenlabs.shelf.feature.catalog.domain.CatalogQuery
+import com.rosenlabs.shelf.feature.catalog.data.remote.InMemoryFakeStoreApi
+import com.rosenlabs.shelf.feature.catalog.data.remote.ProductDto
+import com.rosenlabs.shelf.feature.catalog.domain.model.CatalogQuery
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals

@@ -28,6 +28,13 @@ import androidx.window.core.layout.WindowSizeClass.Companion.HEIGHT_DP_MEDIUM_LO
 import com.rosenlabs.shelf.R
 import com.rosenlabs.shelf.core.designsystem.component.FullScreenMessage
 import com.rosenlabs.shelf.core.designsystem.theme.ShelfTheme
+import com.rosenlabs.shelf.feature.catalog.presentation.detail.ProductDetailScreen
+import com.rosenlabs.shelf.feature.catalog.presentation.detail.ProductDetailTestTags
+import com.rosenlabs.shelf.feature.catalog.presentation.detail.ProductDetailUiState
+import com.rosenlabs.shelf.feature.catalog.presentation.list.CatalogAction
+import com.rosenlabs.shelf.feature.catalog.presentation.list.CatalogScreen
+import com.rosenlabs.shelf.feature.catalog.presentation.list.CatalogUiState
+import com.rosenlabs.shelf.feature.catalog.presentation.list.ProductItem
 import kotlinx.coroutines.launch
 import java.util.Locale
 

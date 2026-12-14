@@ -35,8 +35,8 @@ The design session put the warning next to the count, in one badge. At the end o
 The user, on 2026-12-13, in the cart's design session and the plan's review, accepting Claude's recommendations; and on 2026-12-14, after trying the app, the stacked summary, no transition and the snackbar off the summary. The warning's own badge was Claude's fix after the screenshots.
 
 ### Files
-- app/src/main/kotlin/com/rosenlabs/shelf/feature/cart/presentation/CartScreen.kt
-- app/src/main/kotlin/com/rosenlabs/shelf/feature/cart/presentation/CartLines.kt
-- app/src/main/kotlin/com/rosenlabs/shelf/feature/cart/presentation/CartViewModel.kt
-- app/src/main/kotlin/com/rosenlabs/shelf/feature/cart/presentation/CartButton.kt
+- app/src/main/kotlin/com/rosenlabs/shelf/feature/cart/presentation/screen/CartScreen.kt
+- app/src/main/kotlin/com/rosenlabs/shelf/feature/cart/presentation/screen/CartLines.kt
+- app/src/main/kotlin/com/rosenlabs/shelf/feature/cart/presentation/screen/CartViewModel.kt
+- app/src/main/kotlin/com/rosenlabs/shelf/feature/cart/presentation/controls/CartButton.kt
 - app/src/main/kotlin/com/rosenlabs/shelf/ShelfNavHost.kt

@@ -1,7 +1,7 @@
 package com.rosenlabs.shelf.feature.cart.di
 
 import com.rosenlabs.shelf.feature.cart.data.RoomCartRepository
-import com.rosenlabs.shelf.feature.cart.domain.CartRepository
+import com.rosenlabs.shelf.feature.cart.domain.repository.CartRepository
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn

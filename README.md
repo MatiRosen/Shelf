@@ -56,10 +56,12 @@ com.rosenlabs.shelf            app: Application, MainActivity, navegación, la b
     └── exchangerate/          data · domain · di (la cotización del dólar)
 ```
 
+- Dentro de cada capa hay subpaquetes: `data/remote` y `data/local`; `domain/model`, `domain/repository` y
+  `domain/usecase`; y en `presentation`, un paquete por pantalla.
 - Las dependencias apuntan hacia adentro: `presentation → domain ← data`. El dominio es Kotlin puro.
 - Room es la única fuente de verdad: las pantallas observan Room y la red solo lo actualiza.
 - Cada pantalla tiene un ViewModel que expone un único `UiState` como `StateFlow`, y un composable sin estado.
-- Tests de arquitectura con Konsist hacen cumplir las capas y los nombres.
+- Tests de arquitectura con Konsist hacen cumplir las capas, los subpaquetes y los nombres.
 
 Los patrones de diseño que se usan, y por qué, están en [`docs/design-patterns.md`](docs/design-patterns.md).
 

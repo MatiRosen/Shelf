@@ -25,7 +25,7 @@
 The user, on 2026-12-13, choosing this option (B) after asking why Paging counted as Android code in the domain.
 
 ### Files
-- app/src/main/kotlin/com/rosenlabs/shelf/feature/catalog/domain/GetCatalogPageUseCase.kt
-- app/src/main/kotlin/com/rosenlabs/shelf/feature/catalog/domain/ObserveCatalogSnapshotsUseCase.kt
-- app/src/main/kotlin/com/rosenlabs/shelf/feature/catalog/presentation/CatalogPagingSource.kt
-- app/src/main/kotlin/com/rosenlabs/shelf/feature/catalog/presentation/CatalogViewModel.kt
+- app/src/main/kotlin/com/rosenlabs/shelf/feature/catalog/domain/usecase/GetCatalogPageUseCase.kt
+- app/src/main/kotlin/com/rosenlabs/shelf/feature/catalog/domain/usecase/ObserveCatalogSnapshotsUseCase.kt
+- app/src/main/kotlin/com/rosenlabs/shelf/feature/catalog/presentation/list/CatalogPagingSource.kt
+- app/src/main/kotlin/com/rosenlabs/shelf/feature/catalog/presentation/list/CatalogViewModel.kt

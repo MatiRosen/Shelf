@@ -11,4 +11,4 @@
 A test-class property initializer runs before JUnit rules. A ViewModel built there creates viewModelScope with the real Dispatchers.Main, before MainDispatcherRule calls setMain. stateIn's upstream then waits on a dispatcher the test never runs, and Turbine's expectMostRecentItem() fails with "No item was found". Build the ViewModel inside the test, or as a `by lazy` property.
 
 ### Files
-- app/src/test/kotlin/com/rosenlabs/shelf/feature/catalog/presentation/ProductDetailViewModelTest.kt
+- app/src/test/kotlin/com/rosenlabs/shelf/feature/catalog/presentation/detail/ProductDetailViewModelTest.kt

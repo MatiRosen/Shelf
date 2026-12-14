@@ -2,6 +2,9 @@ package com.rosenlabs.shelf.feature.catalog.data
 
 import com.rosenlabs.shelf.core.network.networkJson
 import com.rosenlabs.shelf.core.testing.Fixtures
+import com.rosenlabs.shelf.feature.catalog.data.local.ProductEntity
+import com.rosenlabs.shelf.feature.catalog.data.remote.ProductDto
+import com.rosenlabs.shelf.feature.catalog.data.remote.RatingDto
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive

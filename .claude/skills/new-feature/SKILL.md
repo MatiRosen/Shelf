@@ -39,20 +39,27 @@ Create only what the plan needs, in this order, each piece test-first (`core:mob
 
 ```
 app/src/main/kotlin/com/rosenlabs/shelf/feature/<pkg>/
-├── domain/        Product.kt, ProductRepository.kt, GetProductsUseCase.kt
-├── data/          ProductDto.kt, ProductEntity.kt, ProductDao.kt, FakeStoreApi.kt, ProductMappers.kt,
-│                  OfflineFirstProductRepository.kt
-├── di/            CatalogModule.kt
-└── presentation/  CatalogUiState.kt, CatalogViewModel.kt, CatalogScreen.kt, CatalogRoute.kt, CatalogTestTags.kt
+├── domain/
+│   ├── model/         Product.kt
+│   ├── repository/    ProductRepository.kt
+│   └── usecase/       GetProductsUseCase.kt
+├── data/              ProductMappers.kt, OfflineFirstProductRepository.kt
+│   ├── remote/        FakeStoreApi.kt, ProductDto.kt
+│   └── local/         ProductEntity.kt, ProductDao.kt
+├── di/                CatalogModule.kt
+└── presentation/      CatalogNavigation.kt
+    └── list/          CatalogUiState.kt, CatalogViewModel.kt, CatalogScreen.kt, CatalogRoute.kt, CatalogTestTags.kt
 app/src/test/kotlin/com/rosenlabs/shelf/feature/<pkg>/...   (same packages, plus fakes such as FakeProductRepository)
 ```
+
+CLAUDE.md rule 3 says which package each kind of type goes in, and the architecture tests check it.
 
 ## Naming
 
 | Kind | Convention |
 |---|---|
 | Use case | Verb first, `UseCase` suffix, one public `operator fun invoke`: `GetProductsUseCase` |
-| Repository | Interface in domain: `ProductRepository`. The implementation is named after how it works, never `Impl`: `OfflineFirstProductRepository` |
+| Repository | Interface in `domain.repository`: `ProductRepository`. The implementation is named after how it works, never `Impl`: `OfflineFirstProductRepository` |
 | Network | `FakeStoreApi` (Retrofit interface), DTOs end in `Dto` |
 | Database | Entities end in `Entity`, DAOs in `Dao` |
 | Mappers | Extension functions in `<Model>Mappers.kt`: `ProductDto.toDomain()`, `ProductEntity.toDomain()` |

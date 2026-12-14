@@ -18,5 +18,5 @@ The cart button lays out the icon button and its badges itself (`CartButton` in 
 `getUnclippedBoundsInRoot()` ignores clipping, so a test of where a badge sits passes even when it is cut. Compare it with `getBoundsInRoot()`, which applies the clips of the layers above: they differ when the badge is cut (`CartControlsTest`).
 
 ### Files
-- app/src/main/kotlin/com/rosenlabs/shelf/feature/cart/presentation/CartButton.kt
-- app/src/test/kotlin/com/rosenlabs/shelf/feature/cart/presentation/CartControlsTest.kt
+- app/src/main/kotlin/com/rosenlabs/shelf/feature/cart/presentation/controls/CartButton.kt
+- app/src/test/kotlin/com/rosenlabs/shelf/feature/cart/presentation/controls/CartControlsTest.kt

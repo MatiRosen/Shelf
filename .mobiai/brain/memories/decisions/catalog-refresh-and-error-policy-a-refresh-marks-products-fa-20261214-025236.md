@@ -23,6 +23,6 @@ Room is the single source of truth (rule 12); the network only refreshes it. Bef
 The user, on 2026-12-13: the error policy with the catalog, and the discontinued products in the cart's design session.
 
 ### Files
-- app/src/main/kotlin/com/rosenlabs/shelf/feature/catalog/data/ProductDao.kt
-- app/src/main/kotlin/com/rosenlabs/shelf/feature/catalog/data/ProductSearchDao.kt
-- app/src/main/kotlin/com/rosenlabs/shelf/feature/catalog/data/ProductMigrations.kt
+- app/src/main/kotlin/com/rosenlabs/shelf/feature/catalog/data/local/ProductDao.kt
+- app/src/main/kotlin/com/rosenlabs/shelf/feature/catalog/data/local/ProductSearchDao.kt
+- app/src/main/kotlin/com/rosenlabs/shelf/feature/catalog/data/local/ProductMigrations.kt
