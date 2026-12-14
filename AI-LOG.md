@@ -51,13 +51,15 @@ Como el repo todavía no tenía protección de ramas, el hook era la única barr
 
 **El arreglo de los errores de Room quedó a medias.** El primer review encontró que una escritura de Room que fallaba durante el refresh cerraba la app. Claude lo arregló para los productos y el PR decía que ya no pasaba, pero guardar la cotización del dólar seguía sin atrapar el error: con el disco lleno cancelaba el refresh y cerraba la app. Lo encontró un segundo `/review-pr` en otra sesión, y se arregló con un test que fallaba antes. Aprendí que un arreglo se busca en todos los lugares que hacen lo mismo, no solo donde apareció.
 
-**El plan ponía el botón del carrito al lado del precio.** En la tarjeta del catálogo, el botón de 48 dp dejaba tan poco lugar que un precio largo se cortaba en el medio del número ("ARS 180,427.9" / "5"). Además, el aviso de productos no disponibles compartía el badge con la cantidad y se salía de la pantalla. Lo vio Claude en las capturas. El primer test que escribió para el precio pasaba igual, porque Robolectric mide el texto más angosto que un celular. Con la fuente real falló, y recién ahí lo arreglamos: el botón va sobre la foto y el aviso tiene su propio badge. Aprendí que un test que mide texto tiene que usar la fuente real.
+**El plan ponía el botón del carrito al lado del precio.** En la tarjeta del catálogo, el botón de 48 dp dejaba tan poco lugar que un precio largo se cortaba en el medio del número ("ARS 180,427.9" / "5"). Además, el aviso de productos no disponibles compartía el badge con la cantidad y se salía de la pantalla. Lo vio Claude en las capturas. El primer test que escribió para el precio pasaba igual, porque Robolectric mide el texto más angosto que un celular. Con la fuente real falló, y recién ahí lo arreglamos: el aviso pasó a tener su propio badge, y Claude puso el botón sobre la foto, cosa que después descarté (ver "Decisiones mías"). Aprendí que un test que mide texto tiene que usar la fuente real.
 
 **El carrito pasó 359 tests, las capturas y la prueba en dos emuladores, y tenía dos bugs.** Los encontró `/review-pr`, corrido con dos subagentes que leyeron el código sin ver las conclusiones de Claude:
 - entre 600 y 687 dp de ancho (un celular chico en horizontal, una tablet con pantalla dividida), el botón `+` de cada línea quedaba con ancho cero, porque el panel del resumen medía siempre 360 dp;
 - dos toques rápidos en "atrás" sacaban también el catálogo y dejaban la pantalla vacía.
 
 Los tests probaban los tamaños que se nos ocurrieron (un celular, el horizontal de 915 dp, la tablet de 1280 dp), no el borde del breakpoint. Cada arreglo empezó con un test que fallaba con el código viejo. El mismo review encontró tests que seguían en verde si se borraba el código que probaban, como la transacción del DAO; ahora fallan. Aprendí a probar cada layout adaptable justo en el borde de su breakpoint.
+
+**Dos arreglos que los tests daban por buenos.** Le pedí a Claude que sacara la animación al volver del carrito. Sacó la de la navegación, y su test pasaba porque tocaba la flecha de arriba. Yo volvía con el gesto, que usa otras animaciones, y la pantalla se seguía achicando. Con el badge del carrito pasó lo mismo: el test medía el badge sin el recorte del botón, y en pantalla el "99+" se veía "99". Los dos tests pasaban porque no medían lo que yo veía. Aprendí que el test tiene que usar el mismo camino que la persona, y medir lo que se ve.
 
 ## Decisiones mías
 
@@ -72,6 +74,8 @@ Los tests probaban los tamaños que se nos ocurrieron (un celular, el horizontal
 - **Que nada trabe el hilo principal, aunque haya 10.000 productos.** La primera versión filtraba y ordenaba en memoria unos 20 productos. Ahora la búsqueda, el filtro y el orden corren en SQL, la lista se carga por páginas y la búsqueda espera 300 ms de pausa al tipear.
 - **Lista y detalle lado a lado, solo donde entran.** Elegí el layout list-detail de Material porque un detalle a pantalla completa desperdicia una tablet. En un celular en horizontal no entraba ni una tarjeta, así que una ventana de menos de 480 dp de alto muestra un panel por vez, y el detalle pone la foto al lado del texto.
 - **Cache de Gradle `basic`.** El cache por defecto de setup-gradle es propietario y usarlo implica aceptar los términos de uso de Gradle. Elegí `basic`, que es MIT, aunque arranca de cero cuando cambia un archivo de build.
+- **El control del carrito va debajo del precio, no sobre la foto.** Claude lo había puesto en la esquina de la foto. Lo descarté al probar la app: con una foto de fondo oscuro se perdería. La tarjeta tiene ahora una fila debajo del precio con "Agregar", que pasa a ser `− 2 +` cuando el producto ya está en el carrito.
+- **El total del carrito siempre en el mismo lugar.** El resumen ponía el total al lado del rótulo o debajo, según el ancho. Pedí rediseñarlo para que se lea igual en cualquier pantalla.
 
 ## Qué haría distinto
 
