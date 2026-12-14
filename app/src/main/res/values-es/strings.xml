@@ -108,7 +108,7 @@
         <item quantity="many">Carrito, %d unidades</item>
         <item quantity="other">Carrito, %d unidades</item>
     </plurals>
-    <!-- La etiqueta del botón del carrito con productos no disponibles: las unidades y cuántos no están disponibles. -->
+    <!-- The cart button's label while some product is unavailable: the units, then how many are unavailable. -->
     <string name="cart_open_with_unavailable">%1$s, %2$s</string>
     <plurals name="cart_open_unavailable">
         <item quantity="one">%d producto no disponible</item>

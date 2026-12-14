@@ -117,8 +117,8 @@ internal fun CatalogGrid(
 }
 
 /**
- * Photo, title and price, with [cartControl] (the cart's add button) over the photo's bottom-end corner, so the
- * price keeps the card's whole width and a long one never breaks. One TalkBack node reads the title and the price;
+ * Photo, title and price, then [cartControl], the cart's row under the price: as wide as the card and 48 dp tall,
+ * which a placeholder card reserves too, so the grid keeps its rows. One TalkBack node reads the title and the price;
  * the photo is decorative, and a clickable control keeps its own node. On wide screens the product open in the
  * detail pane is highlighted and marked selected.
  */
